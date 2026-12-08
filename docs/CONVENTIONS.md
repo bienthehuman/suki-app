@@ -1,6 +1,6 @@
 # Conventions
 
-> Status: **proposed** (2026-12-08).
+> Status: **accepted** (2026-12-08).
 
 ## Code
 

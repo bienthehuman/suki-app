@@ -1,6 +1,6 @@
 # ADR 0002: One codebase for Android handhelds and Windows packing stations
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context

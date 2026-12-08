@@ -1,6 +1,6 @@
 # Design system
 
-> Status: **proposed** (2026-12-08). It reuses Suki's colour tokens and status tones (Suki DESIGN_SYSTEM.md), so the two clients read as one product. What changes is the setting: gloves, poor light, a moving worker, a scanner in one hand.
+> Status: **accepted** (2026-12-08). It reuses Suki's colour tokens and status tones (Suki DESIGN_SYSTEM.md), so the two clients read as one product. What changes is the setting: gloves, poor light, a moving worker, a scanner in one hand.
 
 ## Principles
 

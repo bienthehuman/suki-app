@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **proposed** (2026-12-08). Items marked **(decision)** are listed in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
+> Status: **accepted** (2026-12-08). Items marked **(decision)** are listed in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
 
 ## Shape
 
@@ -34,7 +34,7 @@ iOS and macOS aren't built. Nothing in `Warehouse.Core` stops them, but they nee
 ## Projects and the dependency rule
 
 ```
-WarehouseApp.sln
+WarehouseApp.slnx
   src/Warehouse.ApiClient/     Generated client and DTOs. No hand-written code except the generator config
   src/Warehouse.Core/          ViewModels, services, interfaces. Plain net10.0, no MAUI references
   src/Warehouse.App/           MAUI: XAML views, Platforms/, MauiProgram.cs, platform adapters
@@ -60,7 +60,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 
 | Concern | Choice | Note |
 |---|---|---|
-| Framework | .NET 10 (LTS) and MAUI 10, C# 14 | `global.json` pins the SDK |
+| Framework | .NET 10 (LTS) and MAUI 10, C# 14 | `global.json` pins the SDK; `Directory.Packages.props` pins packages centrally |
 | Navigation | Shell, XAML views with compiled bindings (`x:DataType`) | Compiled bindings are needed for trimming |
 | MVVM | CommunityToolkit.Mvvm | `[ObservableProperty]`, `[RelayCommand]` source generators |
 | UI helpers | CommunityToolkit.Maui | Toasts, snackbars, converters |
