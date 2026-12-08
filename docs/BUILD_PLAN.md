@@ -1,6 +1,6 @@
 # Build plan
 
-> Status: **proposed** (2026-12-08). Starts now: Suki is past its v1 slices (2F.3 merged; only the demo video stands before its tag), so the warehouse endpoints, idempotency and the committed OpenAPI spec this app needs all exist.
+> Status: **accepted** (2026-12-08). Starts now: Suki is past its v1 slices (2F.3 merged; only the demo video stands before its tag), so the warehouse endpoints, idempotency and the committed OpenAPI spec this app needs all exist.
 
 ## How we work
 
@@ -29,13 +29,13 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 
 | Slice | Scope | Done when |
 |---|---|---|
-| 0.1 Design docs | Everything in `docs/`, `CLAUDE.md`, the PR template | Docs accepted, and every decision below answered or accepted as written |
+| 0.1 Design docs ✓ | Everything in `docs/`, `CLAUDE.md`, the PR template | Docs accepted, and every decision below answered or accepted as written |
 
 ### Batch 0B: walking skeleton
 
 | Slice | Scope | Done when |
 |---|---|---|
-| 0.2 Repo and scaffold | The solution and four projects, `global.json`, `Directory.Build.props` (nullable, warnings as errors), repo hygiene files (see checklist), `scripts/setup.sh` for the MAUI workloads and Android SDK, the Core-has-no-MAUI test | `scripts/setup.sh && dotnet test` passes on a fresh clone; Android Debug builds on Linux |
+| 0.2 Repo and scaffold ✓ | The solution and four projects, `global.json`, `Directory.Build.props` (nullable, warnings as errors), repo hygiene files (see checklist), `scripts/setup.sh` for the MAUI workloads and Android SDK, the Core-has-no-MAUI test | `scripts/setup.sh && dotnet test` passes on a fresh clone; Android Debug builds on Linux |
 | 0.3 API client | Kiota spike against Suki's spec, `api-contract.json` pin, generated client, drift check, `ApiProblemException`, the error classifier with its doc-match test, the HTTP pipeline (`AuthHandler`, `IdempotencyHandler`, resilience) | The client compiles and round-trips a problem body; every row of the error-classes table has a test; a POST without a key isn't retried |
 | 0.4 CI and releases | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; a tag produces a Release with the APK and the Windows zip; the journey job logs in against the real API |
 | 0.5 Login and shell | DI, Shell routes, login and logout, `SecureStorage`, server address setting, device name, design tokens and the style-guide page, app icon and splash | **Test 1** passes; the colour-token doc-match test passes; screenshots of login and the style guide on Android and Windows, light and dark |
@@ -81,12 +81,12 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 
 ## Decisions to check
 
-Calls made in these docs. Not yet accepted.
+Calls made in these docs. All accepted as written on 2026-12-08.
 
 | # | Decision | Where | Why |
 |---|---|---|---|
 | W1 | Kiota generates the client; a spike in 0.3 confirms it, NSwag is the fallback | ADR 0004 | Per-request headers for the `Idempotency-Key`, and Scramble emits OpenAPI 3.1 |
-| W2 | .NET 10 LTS and MAUI 10; Android 8.0 (API 26) and Windows 10 1809 as minimums | ARCHITECTURE | Current LTS (the SDK here is 10.0.115). API 26 keeps the device matrix small while covering current rugged handhelds |
+| W2 | .NET 10 LTS and MAUI 10; Android 8.0 (API 26) and Windows 10 1809 as minimums | ARCHITECTURE | Current LTS. `global.json` pins SDK 10.0.400 (feature band roll-forward); Ubuntu's packaged 10.0.1xx can't install workloads, so `make setup` installs Microsoft's. API 26 keeps the device matrix small while covering current rugged handhelds |
 | W3 | Device tokens expire 12 hours after issue (Suki S1), instead of 30 days idle | ARCHITECTURE | A shift is the natural session, and it makes test 5 real |
 | W4 | My pick lists has Mine and Unassigned tabs, with self-claim | FLOWS | Suki D7: warehouse users self-claim |
 | W5 | After a matching scan the quantity defaults to what is left; the worker lowers it if the shelf is short | FLOWS | One scan per unit is unrealistic for a line of 24 sacks. Easy to change to "each scan adds one" |
@@ -111,18 +111,18 @@ Calls made in these docs. Not yet accepted.
 From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 
 **Repo and GitHub**
-- [ ] README (what it is, stack, run, test, badges), `.gitignore`, `.gitattributes`, `.editorconfig`, version pin (`global.json`) — 0.2
+- [x] README (what it is, stack, run, test), `.gitignore`, `.gitattributes`, `.editorconfig`, version pin (`global.json`) — 0.2. Badges land with CI in 0.4
 - [ ] `main` protected: PRs required, squash only, force-push blocked, strict required checks matching the CI job names — 0.4
 - [x] `.github/pull_request_template.md` (summary, test plan, decisions to check, docs updated) — 0.1
 - [ ] CI on every PR: format, build, unit, journey against Suki, generated-client drift check, Android release and Windows builds — 0.3/0.4
-- [ ] LICENSE, SECURITY.md, CONTRIBUTING.md, Dependabot (NuGet and Actions) — 0.2. CLAUDE.md (environment quirks) — 0.1
+- [x] LICENSE, SECURITY.md, CONTRIBUTING.md, Dependabot (NuGet and Actions) — 0.2. CLAUDE.md (environment quirks) — 0.1
 
 **Product shell**
 - [ ] App icon (SVG source), splash, app name and tagline, a title per screen, error and empty states — 0.5
-- [ ] Design system accepted before screens — 0.1
+- [x] Design system accepted before screens — 0.1
 - [ ] UX states on every screen: loading, empty, error, offline, gone, confirm-destructive, toasts; sentence case; focus styles; show/hide on the password field — 0.5 onwards
 - [ ] Accessibility: semantic descriptions and headings from the first screens; TalkBack and Accessibility Insights pass at each gate; colour-token contrast test — 0.5 onwards
-- [ ] Form factors decided: phone portrait on Android, one or two panes on Windows — 0.1
+- [x] Form factors decided: phone portrait on Android, one or two panes on Windows — 0.1
 
 **Backend and data** (the backend is Suki)
 - [ ] Device token auth, 401 handling, no tokens outside `SecureStorage` — 0.5

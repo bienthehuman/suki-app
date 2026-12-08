@@ -1,6 +1,6 @@
 # Flows
 
-> Status: **proposed** (2026-12-08). Every step was walked through for each actor who can touch it, in the app or in the Suki web app, as the playbook asks. Items marked **(decision)** are in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
+> Status: **accepted** (2026-12-08). Every step was walked through for each actor who can touch it, in the app or in the Suki web app, as the playbook asks. Items marked **(decision)** are in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
 
 ## Screens
 

@@ -1,6 +1,6 @@
 # ADR 0008: The automated demo is a ViewModel journey against a real Suki
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context
