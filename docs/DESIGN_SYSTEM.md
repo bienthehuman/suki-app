@@ -1,0 +1,116 @@
+# Design system
+
+> Status: **proposed** (2026-12-08). It reuses Suki's colour tokens and status tones (Suki DESIGN_SYSTEM.md), so the two clients read as one product. What changes is the setting: gloves, poor light, a moving worker, a scanner in one hand.
+
+## Principles
+
+1. **Readable at arm's length.** Big type for what the worker acts on: the SKU, the bin, the quantity left.
+2. **One primary action per screen**, at the bottom within thumb reach on a phone.
+3. **Feedback a worker can't miss.** Every scan answers with colour, sound and vibration together, never colour alone.
+4. **The server decides.** A line shows as done only after Suki confirms it. Until then it shows *sending*.
+5. **Nothing hides behind a gesture.** No swipe-only or long-press-only actions; gloves make them unreliable.
+
+## Colour tokens
+
+The values are Suki's, with the same measured contrast. They live in `Resources/Styles/Colors.xaml` as `AppThemeColor` pairs, and a test compares that file with this table.
+
+<!-- colour-tokens:start -->
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `Canvas` | `#f5f7f6` | `#0f1412` | Page background |
+| `Surface` | `#ffffff` | `#161c19` | Cards, fields, sheets |
+| `Surface2` | `#eaeeec` | `#1d2521` | Toolbars, the list pane on Windows |
+| `Border` | `#d3dad6` | `#2e3833` | Dividers |
+| `BorderStrong` | `#7d8982` | `#6b7871` | Field outlines |
+| `Fg` | `#16201b` | `#e5ebe8` | Body text, values |
+| `FgMuted` | `#4a5650` | `#b0bbb5` | Labels |
+| `FgSubtle` | `#5f6b65` | `#949f99` | Hints, timestamps |
+| `Accent` | `#1d6a43` | `#4fbf86` | Primary buttons, focus, scan success |
+| `OnAccent` | `#ffffff` | `#08160f` | Text on `Accent` |
+| `AccentSoft` / `AccentText` | `#e2efe7` / `#175736` | `#163024` / `#7fd6a8` | Picked line, success banner |
+| `Danger` | `#b42318` | `#f97066` | Wrong-item flash, destructive buttons |
+| `DangerSoft` / `DangerText` | `#fdecea` / `#9a1c13` | `#3b1613` / `#fca39c` | Error banner |
+| `WarningSoft` / `WarningText` | `#fdf1e3` / `#8a3510` | `#382a0d` / `#f8c56b` | Sending, retry banner |
+| `InfoSoft` / `InfoText` | `#e7eff9` / `#1a4f8a` | `#132741` / `#9cc5f6` | Open list badge |
+<!-- colour-tokens:end -->
+
+The app follows the system theme, with a light/dark/system switch in settings. Dark mode matters here: it is easier on the eyes in a dim aisle and saves battery on OLED handhelds.
+
+## Type
+
+One face: **Atkinson Hyperlegible Next**, embedded, as in Suki (Suki D27). It tells apart `0/O` and `1/l/I`, which SKUs and barcodes depend on. Codes use it too, with tabular figures, rather than a monospace face.
+
+| Style | Size (sp/pt) | Weight | Used for |
+|---|---|---|---|
+| `Caption` | 14 | 500 | Badges, timestamps |
+| `Body` | 18 | 400 | Body text, fields, buttons |
+| `Title` | 22 | 600 | Screen titles |
+| `Code` | 22 | 600 | SKU and barcode on the line being picked |
+| `Quantity` | 40 | 700 | Quantity left on the line being picked |
+
+Sizes scale with the system font setting; layouts are tested at 200%.
+
+## Size and touch
+
+| Rule | Value |
+|---|---|
+| Smallest tap target | 48 dp, **56 dp** for the primary action and the stepper buttons |
+| Space between tap targets | At least 8 dp |
+| Screen gutter | 16 dp on phones, 24 on Windows |
+| Corner radius | 8 dp |
+| Windows two-pane | List pane 360 wide, detail fills the rest, from a window width of 900 |
+
+## Scan feedback
+
+| Result | Colour | Sound | Vibration | Text |
+|---|---|---|---|---|
+| Matches the line | Full-screen `Accent` flash, 300 ms | One short beep | 1 short pulse | "SKU-101 ✓" |
+| Wrong item | Full-screen `Danger` flash, 600 ms | Two low beeps | 2 long pulses | "Wrong item: that is RICE-205" |
+| Not in the catalog | `Danger` flash | Two low beeps | 2 long pulses | "Unknown barcode" |
+| Server confirmed | Line turns `AccentSoft` with a check | None | None | "Picked 6 of 6" |
+
+Sound and vibration have switches in settings. Flashes respect reduced motion by showing a solid banner for the same time instead.
+
+## Components
+
+| Component | Notes |
+|---|---|
+| Primary button | Full width on phones, bottom of the screen. Loading state keeps the size and shows a spinner and *Sending…* |
+| Quantity stepper | −, the number, +, each 56 dp. Typing is allowed. Capped at what is left on the line |
+| Pick line row | SKU, name, `picked / to pick`, a badge. The whole row is the tap target |
+| Banner | Inline at the top of the screen: info, warning (sending, retry), error, success |
+| Toast | Brief confirmations only. Errors are banners, never toasts that vanish |
+| Retry banner | "No connection. Tap Retry; it won't double-count." with a **Retry** button |
+| Confirm sheet | For pack, unpack, unpick and logout. Names the thing it acts on |
+| Scan field | The hidden, always-focused `Entry` for wedge scanners, with a visible "Ready to scan" hint |
+| Empty state | One sentence on what belongs here, and the action that fills it |
+
+## UX states
+
+Every screen has all of these, and the style-guide page shows each one.
+
+| State | What the user sees |
+|---|---|
+| Loading | Skeleton rows in the shape of the content. No spinner over content |
+| Empty | "No pick lists assigned to you. Claim one from Unassigned." |
+| Error | Error banner with the server's detail and, for the Bug class, the error ID |
+| Offline | Retry banner; the last good data stays visible but marked *not current* |
+| Gone | "This list was reassigned or cancelled." and a button back to my pick lists |
+| Signed out | Login, with a note that work resumes where it left off |
+| Destructive confirm | Confirm sheet |
+
+## Accessibility
+
+- Every control has `SemanticProperties.Description`; screen titles are headings (`SemanticProperties.HeadingLevel`).
+- Colour is never the only signal (see scan feedback).
+- A keyboard pass on Windows: every action reachable by Tab and Enter, with a visible focus ring in `Accent`.
+- Checked by hand each gate with TalkBack (Android) and Accessibility Insights (Windows). There is no automated axe for MAUI, so the checklist is in the PR template for screen slices.
+
+## Style-guide page
+
+A Debug-only page in the app shows every token, type style, component and UX state, in light and dark. Screenshots of it go in the PR for the design-system slice.
+
+## App identity
+
+- Name: **Suki Warehouse**. Tagline: "Pick, pack and count against Suki."
+- Icon: Suki's mark on `Accent`, with a scan bracket. SVG source in `Resources/AppIcon`, splash on `Canvas`.

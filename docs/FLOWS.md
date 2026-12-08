@@ -1,0 +1,107 @@
+# Flows
+
+> Status: **proposed** (2026-12-08). Every step was walked through for each actor who can touch it, in the app or in the Suki web app, as the playbook asks. Items marked **(decision)** are in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
+
+## Screens
+
+| Screen | Stage | Route | What it does |
+|---|---|---|---|
+| Login | PoC | `//login` | Email, password (with show/hide), server address. Remembers the email and address |
+| My pick lists | PoC | `//lists` | Two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none`), with a claim button (decision W4) |
+| Pick list | PoC | `//lists/pick?id=` | Lines with SKU, name, `picked / to pick`. Pack when every line is done. On Windows, the detail pane beside the list |
+| Pick line | PoC | `//lists/pick/line?id=&line=` | The line to pick: big SKU and quantity left, scan, stepper, Confirm pick, Unpick |
+| Scanner | PoC | modal | Full-screen camera; returns the first code it reads |
+| Pack confirmation | PoC | sheet | "Pack order SO-2026-000123? 4 lines, 38 units." |
+| Cycle count | v1 | `//count` | Scan a product, enter the counted quantity, add more, submit the count |
+| Settings | v1 | `//settings` | Server address, theme, sound, vibration, scan history for the shift, sign out, version |
+| Style guide | 0.4, Debug only | `//styleguide` | Tokens, components, UX states |
+
+## Picking, step by step
+
+The app checks a scanned code first for instant feedback, but **a line counts as done only after Suki confirms it**.
+
+1. **Open my pick lists.** The app fetches `GET /pick-lists?assigned=me&status=open`. Pull to refresh; refetched on every return to the screen.
+2. **Claim (optional).** From Unassigned, `POST /pick-lists/{id}/claim`. 409 `already-claimed` means someone was faster: say so and refresh.
+3. **Open a list.** `GET /pick-lists/{id}` gives lines with barcodes. The screen stays awake (`DeviceDisplay.KeepScreenOn`) while a list is open.
+4. **Pick a line.** The worker taps a line, or simply scans: a scan on the list screen opens the line whose barcode matches.
+5. **Scan.** From any source (camera, wedge, manual). The app compares the code with the line's barcode:
+   - match → green flash, beep, quantity defaults to what's left (decision W5);
+   - no match → red flash, "Wrong item: that is RICE-205" (from the product cache), **no API call** (test 3).
+6. **Confirm pick.** `POST /pick-lists/{id}/lines/{line}/pick` with `{barcode, qty}` and an `Idempotency-Key`. The line shows *Sending…* until Suki answers, then shows the returned pick list. The first pick moves the order to `picking` in Suki.
+7. **Pack.** When every line is `qty_picked = qty_to_pick`, the Pack button enables. Confirm sheet, then `POST /orders/{id}/pack` with a key. The order shows `packed` in the web app on its next refresh (test 4).
+
+Shipping (`packed → shipped`) stays in the web app for v1; see the backlog.
+
+## Actors × steps
+
+Who can do what to a pick list while a picker is working on it, and what the picker's app does about it.
+
+<!-- actor-steps:start -->
+| Step | Picker (app) | Another picker (app) | Sales manager (web) | Admin (web) | Customer or sales rep (web) | What the picker's app does |
+|---|---|---|---|---|---|---|
+| Claim an unassigned list | ✓ | ✓, first one wins | Assigns instead | Assigns instead | — | Loser gets 409 `already-claimed`, refresh |
+| Reassign a claimed list | — | — | ✓ until packed | ✓ until packed | — | Next action gets 403: **Gone**, back to lists |
+| Pick a line | ✓ assigned picker only | 403 | — (D16) | — (D16) | — | — |
+| Unpick a line | ✓ before packing | 403 | — | — | — | — |
+| Pack | ✓ any warehouse staff | ✓ | — | — | — | Next action gets 409 `invalid-transition`, refresh |
+| Unpack | ✓ any warehouse staff | ✓ | — | — | — | Refresh shows the list open again |
+| Cancel the order | — | — | ✓ while picking or packed | ✓ while picking or packed | Only before picking starts | Next action gets 409 `invalid-transition`: "This order was cancelled." Back to lists (test 7) |
+| Deactivate the picker | — | — | — | ✓ | — | Next request gets 401; login fails with the account's message |
+| Token expires (12 h) | — | — | — | — | — | 401: login, then back to the same list (test 5) |
+<!-- actor-steps:end -->
+
+Walking it through raised three changes to the original plan:
+
+- **Reassignment** needs its own error class (**Gone**, 403/404). It is in [RELIABILITY.md](RELIABILITY.md) (decision W7).
+- **Over-picking** is a 422 on `qty`, not a 409 (decision W8).
+- **Cancellation while picking** can't come from the customer: Suki only lets them cancel before picking starts. A manager's cancel is the realistic case and the one test 7 uses.
+
+## Correction paths
+
+Every write the app makes has a way back, as the playbook asks.
+
+<!-- corrections:start -->
+| Write | Correction | Who | API |
+|---|---|---|---|
+| Claim a list | A manager reassigns it. There is no unclaim (decision W6) | Sales manager, admin (web) | `POST /pick-lists/{id}/assign` |
+| Pick a line | Unpick resets the line to 0, before packing | Assigned picker | `POST /pick-lists/{id}/lines/{line}/unpick` |
+| Pack an order | Unpack reopens it to `picking` | Warehouse staff | `POST /orders/{id}/unpack` |
+| Submit a count | Count again: a count sets the absolute quantity, so a recount posts the difference back. Or an admin reverses the movement | Warehouse staff; admin (web) | `POST /stock-counts`; `POST /stock-movements/{id}/reverse` |
+| Manual barcode entry | Same as a pick: unpick | Assigned picker | As above |
+| Log in on a device | Log out, or an admin deactivates the user | The user; admin | `DELETE /auth/tokens/current` |
+<!-- corrections:end -->
+
+Unpick, unpack and logout use the confirm sheet. Unpick and unpack carry their own `Idempotency-Key`.
+
+## Scanning sources
+
+All three feed `IBarcodeSource`, so the picking ViewModel doesn't know which one fired.
+
+| Source | Stage | How it works |
+|---|---|---|
+| Camera | PoC | Full-screen scan page, returns the first code read, beep and vibration |
+| Keyboard wedge | v1 | Rugged handhelds and USB scanners "type" the code and press Enter. A hidden, always-focused `Entry` collects the characters and emits a scan on Enter. Characters arriving slower than 50 ms apart are treated as typing, not a scan (test 8) |
+| Manual entry | PoC | For damaged labels. Logged with source `manual` in the scan log and, once Suki change S4 lands, on the server so supervisors can see how often it happens (decision W19) |
+
+## Cycle count (v1)
+
+1. Open Cycle count. Scan a product (or search by SKU). The product is looked up in the cache, then `GET /products/by-barcode/{code}`.
+2. Enter the counted quantity. Repeat for more products; scanning a product already in the count adds to it.
+3. Review the list, then **Submit count**: `POST /stock-counts` with a key. Suki posts `count` movements for the differences only (test 9).
+4. 409 `count-below-reserved`: a counted quantity would leave less on hand than is reserved. Show the lines; a manager resolves it (Suki D4).
+
+## Stale data
+
+See [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data). In short: the pick list is refetched on screen entry, after every Rejected or Gone answer and on return from the background, and the app never trusts a cached list for more than one action.
+
+## Device concerns
+
+| Concern | Handling |
+|---|---|
+| Camera permission denied | Explain why the camera is needed, link to app settings, and offer manual entry. Never crash |
+| Screen sleep | `KeepScreenOn` while a pick list or count is open; released when leaving |
+| Gloves and poor light | 48 dp targets (56 for primary actions), high contrast, large quantity text ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) |
+| Sent to background mid-pick | Route saved on every navigation; on resume the same list and line reopen and the list is refetched |
+| Killed mid-request | The pending action and its key are in SQLite; the next launch offers to retry it |
+| Rotation and window resize | Phone is portrait-locked; Windows switches between one and two panes at 900 wide |
+| Hardware back button | Goes back one screen; never leaves a pick mid-*Sending* without asking |
