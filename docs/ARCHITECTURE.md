@@ -1,0 +1,115 @@
+# Architecture
+
+> Status: **proposed** (2026-12-08). Items marked **(decision)** are listed in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
+
+## Shape
+
+Suki Warehouse is the second client of the [Suki](https://github.com/bienthehuman/suki) API. Warehouse staff use it to pick, pack and count stock. It holds **no business rules**: every rule lives in Suki's `/api/v1` (Suki ADR 0005), and this app gives fast feedback, then waits for the server's answer.
+
+```mermaid
+flowchart LR
+    subgraph clients[Two clients, one contract]
+        web[Suki web app<br/>React, cookie session]
+        app[Suki Warehouse<br/>.NET MAUI, device token]
+    end
+    spec[(api/openapi.json<br/>in the Suki repo)]
+    api[Suki API<br/>Laravel /api/v1]
+    db[(Stock ledger,<br/>orders, pick lists)]
+    web -->|HTTPS| api
+    app -->|HTTPS + Idempotency-Key| api
+    api --> db
+    spec -. generates .-> client[Warehouse.ApiClient]
+    client --> app
+```
+
+One codebase targets two form factors (ADR 0002):
+
+| Target | Where | Input | Layout |
+|---|---|---|---|
+| Android | Handhelds and phones on the floor | Camera, or the handheld's built-in scanner as a keyboard wedge | One pane |
+| Windows | Packing stations | USB scanner (keyboard wedge), mouse, keyboard | Two panes: list and detail |
+
+iOS and macOS aren't built. Nothing in `Warehouse.Core` stops them, but they need Apple signing and add nothing to the story.
+
+## Projects and the dependency rule
+
+```
+WarehouseApp.sln
+  src/Warehouse.ApiClient/     Generated client and DTOs. No hand-written code except the generator config
+  src/Warehouse.Core/          ViewModels, services, interfaces. Plain net10.0, no MAUI references
+  src/Warehouse.App/           MAUI: XAML views, Platforms/, MauiProgram.cs, platform adapters
+  tests/Warehouse.Core.Tests/  Unit tests, plus the journey test against a real Suki API
+```
+
+**Dependencies point one way: `App → Core → ApiClient`.** Core never references MAUI (ADR 0003). Anything platform-shaped is an interface in Core with an adapter in App:
+
+| Interface in Core | Android / Windows adapter in App | Test double |
+|---|---|---|
+| `ITokenStore` | `SecureStorage` (Keystore / DPAPI) | In-memory |
+| `IBarcodeSource` | Camera page, keyboard-wedge `Entry`, manual entry | Channel the test writes to |
+| `INavigator` | Shell routes | Records the routes |
+| `IFeedback` | Vibration, beep, toast | Records the calls |
+| `IAppSettings` | `Preferences` (base URL, install ID) | In-memory |
+| `IClock` | System clock | Fixed |
+| `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` | SQLite in memory |
+| `IScreenAwake` | `DeviceDisplay.KeepScreenOn` | No-op |
+
+A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.Maui.*` assembly.
+
+## Stack
+
+| Concern | Choice | Note |
+|---|---|---|
+| Framework | .NET 10 (LTS) and MAUI 10, C# 14 | `global.json` pins the SDK |
+| Navigation | Shell, XAML views with compiled bindings (`x:DataType`) | Compiled bindings are needed for trimming |
+| MVVM | CommunityToolkit.Mvvm | `[ObservableProperty]`, `[RelayCommand]` source generators |
+| UI helpers | CommunityToolkit.Maui | Toasts, snackbars, converters |
+| DI, config, logging | `MauiProgram` + `Microsoft.Extensions.*` | Same patterns as ASP.NET Core |
+| HTTP | `IHttpClientFactory` + `Microsoft.Extensions.Http.Resilience` | Timeouts and retries set in one place ([RELIABILITY.md](RELIABILITY.md)) |
+| API client | Generated with **Kiota** (decision W1) from Suki's `api/openapi.json` | Per-request headers and OpenAPI 3.1. The choice is confirmed by a spike in 0.3; NSwag is the fallback |
+| Token storage | `SecureStorage` | Never `Preferences` |
+| Local storage | **sqlite-net-pcl** (decision W12) | Product cache, scan history, pending actions. A cache, not offline mode (ADR 0006) |
+| Camera scanning | Chosen in slice 1.3 from ZXing.Net.Maui and BarcodeScanning.Native.Maui | Behind `IBarcodeSource`. Android is required; Windows stations use a wedge scanner |
+| Tests | xUnit + NSubstitute | Core only. No emulator needed |
+| Crash reporting | Sentry, from slice 2C (decision W14) | Off in Debug. Sends the error ID Suki returns |
+| CI | GitHub Actions | Ubuntu for Core tests and Android; a Windows runner for the Windows build |
+
+## Configuration and environments
+
+- **Base URL** is a setting on the login screen and in settings: local, Codespaces, or any host. It's stored in `Preferences`; changing it signs the device out.
+- **Android emulator:** the host machine's `localhost` is `10.0.2.2`. Android blocks cleartext HTTP, so Debug builds allow it for `10.0.2.2` and `localhost` only, through a debug-only network security config. Release builds are HTTPS-only (decision W11).
+- **Codespaces** forwards the API on HTTPS. The forwarded port must be public for the app to reach it; the run guide says how.
+
+## Authentication
+
+1. Login calls `POST /api/v1/auth/tokens` with `email`, `password` and `device_name`. The device name is the model plus the first 8 characters of a per-install ID, made on first launch and kept in `Preferences` (decision W10). Only `warehouse` users can mint tokens (Suki D10).
+2. The token goes to `SecureStorage`.
+3. `AuthHandler : DelegatingHandler` adds `Authorization: Bearer …` to every request.
+4. On 401 it clears the token and asks `INavigator` for the login page, **keeping the current route and its parameters**. After login the user returns to the same pick list and line.
+5. Logout calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. The product cache stays (it isn't per user).
+6. Device tokens expire **12 hours after they're issued**, one shift (decision W3, Suki change S1). Today Suki expires them after 30 days without use, so expiry would never happen in a demo.
+
+Login is never retried automatically.
+
+## Local storage
+
+SQLite holds three things, and none of them makes a pick count:
+
+| Table | Holds | Lifetime |
+|---|---|---|
+| `products` | SKU, barcode, name, unit for the user's warehouse | Refreshed on login, and on a cache miss through `GET /products/by-barcode/{code}` |
+| `scan_log` | Each scan: time, code, source (`camera`, `wedge`, `manual`), pick line, result | The current shift; wiped on logout |
+| `pending_actions` | The action, its request body and its `Idempotency-Key` | Until a definite answer ([RELIABILITY.md](RELIABILITY.md)) |
+
+The pending action survives the app being killed. On the next launch the app offers to retry it with the **same key**; it never sends it without asking, because the user may already have moved on.
+
+## Screen state
+
+The current route (pick list id, line id) is saved on every navigation. When the app comes back from the background, or after a 401 and login, it restores that route and **refetches** the pick list. It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)).
+
+## Builds and releases
+
+- **Android:** a signed, trimmed release APK from the first CI build (slice 0.4). The keystore is a GitHub secret; debug signing is never used for a release.
+- **Windows:** an unpackaged, self-contained build, zipped (decision W17). MSIX needs a trusted signing certificate, which a portfolio project doesn't have.
+- **Releases:** each gate's tag (`v0.1.0`, `v0.5.0`, `v1.0.0`) attaches the APK and the Windows zip to a GitHub Release (ADR 0007).
+- **Backend:** none to host. The app points at a local or Codespaces copy of Suki (Suki ADR 0007).
