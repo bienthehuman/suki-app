@@ -109,7 +109,8 @@ The current route (pick list id, line id) is saved on every navigation. When the
 
 ## Builds and releases
 
-- **Android:** a signed, trimmed release APK from the first CI build (slice 0.4). The keystore is a GitHub secret; debug signing is never used for a release.
+- **Android:** every PR builds the trimmed release APK (`make release-android`, debug-signed), so trimming and release-only problems fail in the PR that causes them; every trim warning is shown and is an error. A tag build signs it with the release keystore from GitHub secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`) and fails without them; debug signing is never used for a release.
 - **Windows:** an unpackaged, self-contained build, zipped (decision W17). MSIX needs a trusted signing certificate, which a portfolio project doesn't have.
-- **Releases:** each gate's tag (`v0.1.0`, `v0.5.0`, `v1.0.0`) attaches the APK and the Windows zip to a GitHub Release (ADR 0007).
+- **Releases:** each gate's tag (`v0.1.0`, `v0.5.0`, `v1.0.0`) runs `release.yml`, which attaches the APK and the Windows zip to a GitHub Release (ADR 0007). The tag sets the display version; the run number is the Android version code.
+- **CI** (`ci.yml`) has four jobs, which are `main`'s required checks: `core` (format, client drift check, Core tests with coverage), `android`, `windows`, and `journey` (Suki booted at the pinned commit with its demo seed, then `make journey`).
 - **Backend:** none to host. The app points at a local or Codespaces copy of Suki (Suki ADR 0007).

@@ -11,6 +11,8 @@ The playbook says every gate ends with an automated demo that can be rerun at an
 
 The demo is a journey test in `Warehouse.Core.Tests/Journey`. CI checks out Suki at the pinned tag, boots it with Docker Compose and the demo seed, and drives the real ViewModels with fake platform adapters: log in, claim, scan, pick every line, pack. It then checks through the API, as a sales manager, that the order is `packed`. From 2A it also covers the dropped-response retry (test 6) and the cancel mid-pick (test 7). A Windows UI smoke test may follow in 2C.
 
+Since 0.4 the CI job is `journey`: it checks Suki out at `api-contract.json`'s `ref`, runs `make up` and the demo seed, then `make journey` with `SUKI_BASE_URL` set. Locally it is the same command against `make up` in `../suki`.
+
 ## Consequences
 
 - It proves both repos together, on every PR, without a device.
