@@ -37,7 +37,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 |---|---|---|
 | 0.2 Repo and scaffold ✓ | The solution and four projects, `global.json`, `Directory.Build.props` (nullable, warnings as errors), repo hygiene files (see checklist), `scripts/setup.sh` for the MAUI workloads and Android SDK, the Core-has-no-MAUI test | `scripts/setup.sh && dotnet test` passes on a fresh clone; Android Debug builds on Linux |
 | 0.3 API client ✓ | Kiota spike against Suki's spec, `api-contract.json` pin, generated client, drift check, `ApiProblemException`, the error classifier with its doc-match test, the HTTP pipeline (`ProblemDetailsHandler`, `AuthHandler`, resilience) | The client compiles and round-trips a problem body; every row of the error-classes table has a test; a POST without a key isn't retried |
-| 0.4 CI and releases ✓ | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; the journey job logs in against the real API. The first tagged Release is Gate 0's, once the release keystore is in the repo's secrets |
+| 0.4 CI and releases ✓ | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; the journey job logs in against the real API. The keystore is in the repo's secrets and signs locally; the first tagged Release is Gate 0's |
 | 0.5 Login and shell | DI, Shell routes, login and logout, `SecureStorage`, server address setting, device name, design tokens and the style-guide page, app icon and splash | **Test 1** passes; the colour-token doc-match test passes; screenshots of login and the style guide on Android and Windows, light and dark |
 
 **Gate 0:** tag `v0.1.0`: installable APK and Windows build that sign in to a Codespaces Suki.
@@ -127,7 +127,7 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 **Backend and data** (the backend is Suki)
 - [ ] Device token auth, 401 handling, no tokens outside `SecureStorage` — 0.5
 - [ ] Problem-details errors mapped to classes, request ID shown on Bug errors — 0.3/2C (S2)
-- [ ] No secrets in the repo: the keystore and its passwords are GitHub secrets; Debug builds use a dev keystore — 0.4
+- [x] No secrets in the repo: the release keystore and its passwords are GitHub secrets (and a local copy outside the repo); PR and Debug builds use the debug key — 0.4
 - [ ] Local dev: one command to point the app at a local Suki (`make up` there) or a codespace, documented — 0.5
 
 **Delivery**
