@@ -37,7 +37,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 |---|---|---|
 | 0.2 Repo and scaffold ✓ | The solution and four projects, `global.json`, `Directory.Build.props` (nullable, warnings as errors), repo hygiene files (see checklist), `scripts/setup.sh` for the MAUI workloads and Android SDK, the Core-has-no-MAUI test | `scripts/setup.sh && dotnet test` passes on a fresh clone; Android Debug builds on Linux |
 | 0.3 API client ✓ | Kiota spike against Suki's spec, `api-contract.json` pin, generated client, drift check, `ApiProblemException`, the error classifier with its doc-match test, the HTTP pipeline (`ProblemDetailsHandler`, `AuthHandler`, resilience) | The client compiles and round-trips a problem body; every row of the error-classes table has a test; a POST without a key isn't retried |
-| 0.4 CI and releases | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; a tag produces a Release with the APK and the Windows zip; the journey job logs in against the real API |
+| 0.4 CI and releases ✓ | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; the journey job logs in against the real API. The first tagged Release is Gate 0's, once the release keystore is in the repo's secrets |
 | 0.5 Login and shell | DI, Shell routes, login and logout, `SecureStorage`, server address setting, device name, design tokens and the style-guide page, app icon and splash | **Test 1** passes; the colour-token doc-match test passes; screenshots of login and the style guide on Android and Windows, light and dark |
 
 **Gate 0:** tag `v0.1.0`: installable APK and Windows build that sign in to a Codespaces Suki.
@@ -112,9 +112,9 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 
 **Repo and GitHub**
 - [x] README (what it is, stack, run, test), `.gitignore`, `.gitattributes`, `.editorconfig`, version pin (`global.json`) — 0.2. Badges land with CI in 0.4
-- [ ] `main` protected: PRs required, squash only, force-push blocked, strict required checks matching the CI job names — 0.4
+- [x] `main` protected (ruleset "protect main"): PRs required, squash only, deletion and force-push blocked, strict required checks `core`, `android`, `windows`, `journey` — 0.4
 - [x] `.github/pull_request_template.md` (summary, test plan, decisions to check, docs updated) — 0.1
-- [ ] CI on every PR: format, build, unit, journey against Suki, generated-client drift check, Android release and Windows builds — 0.3/0.4
+- [x] CI on every PR: format, build, unit, journey against Suki, generated-client drift check, Android release and Windows builds — 0.3/0.4. Coverage is uploaded as an artifact; a badge for it waits for 2D
 - [x] LICENSE, SECURITY.md, CONTRIBUTING.md, Dependabot (NuGet and Actions) — 0.2. CLAUDE.md (environment quirks) — 0.1
 
 **Product shell**
