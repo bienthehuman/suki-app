@@ -1,6 +1,6 @@
 # ADR 0005: Online-only, with retries that are safe to repeat
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context

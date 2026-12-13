@@ -1,6 +1,6 @@
 # ADR 0007: Signed releases from the skeleton, and no backend to host
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context

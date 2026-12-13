@@ -1,6 +1,6 @@
 # ADR 0001: A native MAUI app, not the web app on a phone
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR 0004: A client generated from Suki's OpenAPI spec, not hand-written
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context

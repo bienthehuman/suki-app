@@ -1,6 +1,6 @@
 # Reliability: errors, retries and idempotency
 
-> Status: **proposed** (2026-12-08).
+> Status: **accepted** (2026-12-08).
 
 The app is online-only (ADR 0005). Its job when the network is bad is to **never double-count and never lose track of what it sent**. Suki already does its half: every warehouse `POST` requires an `Idempotency-Key` and replays the first answer to a retry with the same key (Suki API.md › Idempotency).
 

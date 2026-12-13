@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      maui-and-extensions:
+        patterns: ["Microsoft.Maui.*", "Microsoft.Extensions.*", "CommunityToolkit.*"]
+      test-tools:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "coverlet.*", "NSubstitute*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

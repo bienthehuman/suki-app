@@ -5,7 +5,10 @@ Read [docs/README.md](docs/README.md) first. The docs are the source of truth; u
 ## Environment quirks
 
 - **Dev machine is WSL2 (Ubuntu) on Windows.** Linux builds and tests Core and the Android target only. The Windows target builds on the Windows host or the CI Windows runner.
-- **.NET SDK 10.0.115** at `/usr/lib/dotnet`. MAUI workloads and the Android SDK are not installed yet; `scripts/setup.sh` (slice 0.2) will install them. Java 17 is installed.
+- **Use the SDK in `~/.dotnet`** (10.0.404, from `make setup`), not Ubuntu's `/usr/lib/dotnet` (10.0.115): the distro SDK can't install workloads and doesn't satisfy `global.json`. The Makefile sets `DOTNET_ROOT` and `PATH`; outside it, `export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH`.
+- **Android SDK** is in `~/Android/Sdk` (`ANDROID_HOME`); pass `-p:AndroidSdkDirectory=$HOME/Android/Sdk` to raw `dotnet build` calls. An Android build takes about a minute; prefer `make test` while working on Core.
+- **Warnings are errors** (`Directory.Build.props`), including code-style rules from `.editorconfig`. Run `make fmt` before committing.
+- **Package versions are central** in `Directory.Packages.props`; `PackageReference` elements carry no `Version`.
 - **Android emulator** runs on the Windows host, not in WSL. Reach it from WSL with `adb connect` (details land with 0.2). From the emulator, the host's `localhost` is `10.0.2.2`.
 - **Suki locally:** `make up` in `../suki` serves the API on `127.0.0.1:8280` and the web app on 8281. Demo logins are in Suki's README. The API allows 5 sign-ins a minute per email, so tests sign in once and reuse the token.
 - **Device tokens** can only be minted by `warehouse` users.

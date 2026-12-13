@@ -2,7 +2,7 @@
 
 Pick, pack and count against [Suki](https://github.com/bienthehuman/suki). A .NET MAUI app for warehouse staff on Android handhelds and Windows packing stations, and the second client of Suki's API: one backend, two very different clients, one written contract.
 
-> **Status:** design. The docs in [`docs/`](docs/README.md) are under review; no code yet.
+> **Status:** walking skeleton (phase 0). Design in [`docs/`](docs/README.md); progress in the [build plan](docs/BUILD_PLAN.md).
 
 ## What it shows
 
@@ -16,3 +16,13 @@ Pick, pack and count against [Suki](https://github.com/bienthehuman/suki). A .NE
 .NET 10 and MAUI · CommunityToolkit.Mvvm and .Maui · Kiota · Microsoft.Extensions.Http.Resilience · SQLite · xUnit and NSubstitute · GitHub Actions
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+
+## Run and test
+
+```bash
+make setup   # once: .NET SDK, MAUI Android workload, Android SDK, all under $HOME
+make test    # Core tests, no emulator
+make android # Android Debug APK
+```
+
+Details, and the Windows build, in [CONTRIBUTING.md](CONTRIBUTING.md).

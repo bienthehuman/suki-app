@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Warehouse.App.MainPage"
+             Title="Suki Warehouse">
+  <!-- Placeholder until login and Shell routes land in slice 0.5. -->
+  <VerticalStackLayout Padding="16" Spacing="8" VerticalOptions="Center">
+    <Label Text="Suki Warehouse"
+           FontSize="22"
+           FontAttributes="Bold"
+           HorizontalOptions="Center"
+           SemanticProperties.HeadingLevel="Level1" />
+    <Label Text="Pick, pack and count against Suki."
+           HorizontalOptions="Center" />
+  </VerticalStackLayout>
+</ContentPage>

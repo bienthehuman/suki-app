@@ -1,6 +1,6 @@
 # ADR 0003: All logic in a plain .NET library with no MAUI references
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context
