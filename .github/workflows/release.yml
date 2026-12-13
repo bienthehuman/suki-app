@@ -65,7 +65,7 @@ jobs:
       - shell: pwsh
         run: |
           $version = "$env:GITHUB_REF_NAME".TrimStart('v')
-          dotnet publish src/Warehouse.App -f net10.0-windows10.0.19041.0 -p:TargetFrameworks=net10.0-windows10.0.19041.0 -c Release `
+          dotnet publish src/Warehouse.App -f net10.0-windows10.0.19041.0 -p:BuildAndroid=false -c Release `
             -r win-x64 --self-contained -p:WindowsAppSDKSelfContained=true `
             -p:ApplicationDisplayVersion=$version -p:ApplicationVersion=$env:GITHUB_RUN_NUMBER `
             -o artifacts/windows
