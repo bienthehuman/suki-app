@@ -5,7 +5,7 @@ export DOTNET_ROOT ANDROID_HOME
 export PATH := $(DOTNET_ROOT):$(PATH)
 export DOTNET_CLI_TELEMETRY_OPTOUT := 1
 
-.PHONY: setup build test fmt fmt-check android clean
+.PHONY: setup build test fmt fmt-check client client-check android clean
 
 setup:      ## SDK, MAUI Android workload, Android SDK (once)
 	scripts/setup.sh
@@ -21,6 +21,12 @@ fmt:        ## fix formatting
 
 fmt-check:  ## what CI runs
 	dotnet format WarehouseApp.slnx --verify-no-changes
+
+client:     ## regenerate Warehouse.ApiClient from the Suki spec pinned in api-contract.json
+	scripts/generate-client.sh
+
+client-check: ## what CI runs: regenerate and fail on any difference
+	scripts/generate-client.sh --check
 
 android:    ## Android Debug APK
 	dotnet build src/Warehouse.App -f net10.0-android -p:AndroidSdkDirectory=$(ANDROID_HOME)

@@ -15,5 +15,6 @@ Generate `Warehouse.ApiClient` with **Kiota** from the spec at a **pinned Suki t
 
 - A contract change breaks this build, not a warehouse (test 10).
 - Bumping the pin is a deliberate PR with Suki's API changelog entry linked.
-- Problem details are mapped by hand once, in `ApiProblemException`, because generators model error bodies unevenly.
+- Problem details are mapped by hand once, in `ProblemDetailsHandler`, which throws `ApiProblemException` before Kiota's per-operation error types (`Pick409Error` and so on) are reached.
+- The spec and the generated code are both committed (`contract/openapi.json`, `src/Warehouse.ApiClient/Generated/`), so a bump's PR shows the contract change and the code change side by side.
 - The generated code is committed, so the app builds without network access to Suki.

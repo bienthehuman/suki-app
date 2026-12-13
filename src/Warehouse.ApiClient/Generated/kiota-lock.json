@@ -1,0 +1,49 @@
+{
+  "descriptionHash": "F31F957453F89C224C2D4D29D817A82655612E3F5C4EC9DC9A2D023D4CA958AF8B2D1FC1D2C81704335643E26BD463C50030B4AD106DDFF83EDDF2EF7F68F5C5",
+  "descriptionLocation": "../../../contract/openapi.json",
+  "lockFileVersion": "1.0.0",
+  "kiotaVersion": "1.39.0",
+  "clientClassName": "SukiClient",
+  "typeAccessModifier": "Public",
+  "clientNamespaceName": "Warehouse.ApiClient",
+  "language": "CSharp",
+  "usesBackingStore": false,
+  "excludeBackwardCompatible": true,
+  "includeAdditionalData": true,
+  "disableSSLValidation": false,
+  "serializers": [
+    "Microsoft.Kiota.Serialization.Json.JsonSerializationWriterFactory",
+    "Microsoft.Kiota.Serialization.Text.TextSerializationWriterFactory",
+    "Microsoft.Kiota.Serialization.Form.FormSerializationWriterFactory",
+    "Microsoft.Kiota.Serialization.Multipart.MultipartSerializationWriterFactory"
+  ],
+  "deserializers": [
+    "Microsoft.Kiota.Serialization.Json.JsonParseNodeFactory",
+    "Microsoft.Kiota.Serialization.Text.TextParseNodeFactory",
+    "Microsoft.Kiota.Serialization.Form.FormParseNodeFactory"
+  ],
+  "structuredMimeTypes": [
+    "application/json",
+    "text/plain;q=0.9",
+    "application/x-www-form-urlencoded;q=0.2",
+    "multipart/form-data;q=0.1"
+  ],
+  "includePatterns": [
+    "/auth/tokens#POST",
+    "/auth/tokens/current#DELETE",
+    "/me#GET",
+    "/pick-lists#GET",
+    "/pick-lists/{list}#GET",
+    "/pick-lists/{list}/claim#POST",
+    "/pick-lists/{list}/lines/{line}/pick#POST",
+    "/pick-lists/{list}/lines/{line}/unpick#POST",
+    "/orders/{order}/pack#POST",
+    "/orders/{order}/unpack#POST",
+    "/products#GET",
+    "/products/by-barcode/{code}#GET",
+    "/stock-counts#POST"
+  ],
+  "excludePatterns": [],
+  "disabledValidationRules": [],
+  "allowedExternalOrigins": []
+}

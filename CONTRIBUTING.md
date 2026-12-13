@@ -14,6 +14,7 @@ On Windows, install the .NET SDK from `global.json` and run `dotnet workload ins
 make test       # Core tests: seconds, no emulator
 make fmt        # fix formatting
 make fmt-check  # what CI runs
+make client     # regenerate the API client from the Suki spec pinned in api-contract.json
 make android    # Android Debug APK
 ```
 

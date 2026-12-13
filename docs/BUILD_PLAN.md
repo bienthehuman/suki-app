@@ -36,7 +36,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | Slice | Scope | Done when |
 |---|---|---|
 | 0.2 Repo and scaffold ✓ | The solution and four projects, `global.json`, `Directory.Build.props` (nullable, warnings as errors), repo hygiene files (see checklist), `scripts/setup.sh` for the MAUI workloads and Android SDK, the Core-has-no-MAUI test | `scripts/setup.sh && dotnet test` passes on a fresh clone; Android Debug builds on Linux |
-| 0.3 API client | Kiota spike against Suki's spec, `api-contract.json` pin, generated client, drift check, `ApiProblemException`, the error classifier with its doc-match test, the HTTP pipeline (`AuthHandler`, `IdempotencyHandler`, resilience) | The client compiles and round-trips a problem body; every row of the error-classes table has a test; a POST without a key isn't retried |
+| 0.3 API client ✓ | Kiota spike against Suki's spec, `api-contract.json` pin, generated client, drift check, `ApiProblemException`, the error classifier with its doc-match test, the HTTP pipeline (`ProblemDetailsHandler`, `AuthHandler`, resilience) | The client compiles and round-trips a problem body; every row of the error-classes table has a test; a POST without a key isn't retried |
 | 0.4 CI and releases | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; a tag produces a Release with the APK and the Windows zip; the journey job logs in against the real API |
 | 0.5 Login and shell | DI, Shell routes, login and logout, `SecureStorage`, server address setting, device name, design tokens and the style-guide page, app icon and splash | **Test 1** passes; the colour-token doc-match test passes; screenshots of login and the style guide on Android and Windows, light and dark |
 
@@ -85,7 +85,7 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 
 | # | Decision | Where | Why |
 |---|---|---|---|
-| W1 | Kiota generates the client; a spike in 0.3 confirms it, NSwag is the fallback | ADR 0004 | Per-request headers for the `Idempotency-Key`, and Scramble emits OpenAPI 3.1 |
+| W1 | Kiota generates the client (confirmed by the 0.3 spike) | ADR 0004 | Per-request headers for the `Idempotency-Key`, and Scramble emits OpenAPI 3.1 |
 | W2 | .NET 10 LTS and MAUI 10; Android 8.0 (API 26) and Windows 10 1809 as minimums | ARCHITECTURE | Current LTS. `global.json` pins SDK 10.0.400 (feature band roll-forward); Ubuntu's packaged 10.0.1xx can't install workloads, so `make setup` installs Microsoft's. API 26 keeps the device matrix small while covering current rugged handhelds |
 | W3 | Device tokens expire 12 hours after issue (Suki S1), instead of 30 days idle | ARCHITECTURE | A shift is the natural session, and it makes test 5 real |
 | W4 | My pick lists has Mine and Unassigned tabs, with self-claim | FLOWS | Suki D7: warehouse users self-claim |
