@@ -25,6 +25,14 @@
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 	</PropertyGroup>
 
+	<!-- Release builds are what ships (ADR 0007): an APK for GitHub Releases, trimmed, with every
+	     trim warning shown (and so an error), not one summary per assembly. CI signs tag builds
+	     with the release keystore from secrets; anything else gets the debug key. -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<AndroidPackageFormats>apk</AndroidPackageFormats>
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<!-- Placeholder icon and splash in Suki's accent; the real ones land in 0.5. -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1D6A43" />

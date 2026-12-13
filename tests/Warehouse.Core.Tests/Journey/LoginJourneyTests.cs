@@ -1,0 +1,54 @@
+using Warehouse.ApiClient.Models;
+using Warehouse.Core.Api;
+
+namespace Warehouse.Core.Tests.Journey;
+
+/// <summary>
+/// The skeleton's journey (slice 0.4): log in with a device token, use it, log out. Signs in once,
+/// because Suki allows 5 sign-ins a minute per email. Grows into the full pick in slice 1.4.
+/// </summary>
+public sealed class LoginJourneyTests
+{
+    [JourneyFact]
+    public async Task A_warehouse_user_logs_in_on_a_device_uses_the_token_and_logs_out()
+    {
+        var suki = new RealSuki();
+
+        var issued = await suki.Client.Auth.Tokens.PostAsync(new DeviceTokenRequest
+        {
+            Email = RealSuki.WarehouseEmail,
+            Password = RealSuki.Password,
+            DeviceName = $"journey-{Guid.NewGuid():N}"[..20],
+        });
+        Assert.False(string.IsNullOrEmpty(issued?.Token));
+        await suki.Tokens.SetAsync(issued!.Token!);
+
+        var me = await suki.Client.Me.GetAsync();
+        Assert.Equal(RealSuki.WarehouseEmail, me?.Data?.Email);
+        Assert.Equal(Role.Warehouse, me?.Data?.Role);
+        Assert.NotNull(me?.Data?.WarehouseId);
+
+        await suki.Client.Auth.Tokens.Current.DeleteAsync();
+
+        var after = await Assert.ThrowsAsync<ApiProblemException>(() => suki.Client.Me.GetAsync());
+        Assert.Equal(ErrorClass.Auth, after.Class);
+        Assert.Null(suki.Tokens.Token);
+    }
+
+    [JourneyFact]
+    public async Task A_wrong_password_is_rejected_and_stores_nothing()
+    {
+        var suki = new RealSuki();
+
+        var e = await Assert.ThrowsAsync<ApiProblemException>(() => suki.Client.Auth.Tokens.PostAsync(new DeviceTokenRequest
+        {
+            Email = "nobody@suki.test",
+            Password = "wrong-password",
+            DeviceName = "journey-wrong",
+        }));
+
+        Assert.Equal(ErrorClass.Rejected, e.Class);
+        Assert.Equal("validation", e.Slug);
+        Assert.Null(suki.Tokens.Token);
+    }
+}
