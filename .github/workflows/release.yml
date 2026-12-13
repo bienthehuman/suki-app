@@ -61,10 +61,11 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet workload install maui-windows
+      # Only the Windows target: otherwise restore wants the Android workload too.
       - shell: pwsh
         run: |
           $version = "$env:GITHUB_REF_NAME".TrimStart('v')
-          dotnet publish src/Warehouse.App -f net10.0-windows10.0.19041.0 -c Release `
+          dotnet publish src/Warehouse.App -f net10.0-windows10.0.19041.0 -p:TargetFrameworks=net10.0-windows10.0.19041.0 -c Release `
             -r win-x64 --self-contained -p:WindowsAppSDKSelfContained=true `
             -p:ApplicationDisplayVersion=$version -p:ApplicationVersion=$env:GITHUB_RUN_NUMBER `
             -o artifacts/windows
