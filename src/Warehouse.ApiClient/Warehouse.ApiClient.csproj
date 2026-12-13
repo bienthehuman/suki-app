@@ -5,4 +5,9 @@
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
 
+  <!-- Generated/ is written by scripts/generate-client.sh (make client). Never edit it by hand. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Kiota.Bundle" />
+  </ItemGroup>
+
 </Project>

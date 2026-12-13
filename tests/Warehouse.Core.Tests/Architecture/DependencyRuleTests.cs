@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Warehouse.Core;
+using Warehouse.Core.Tests.Support;
 
 namespace Warehouse.Core.Tests.Architecture;
 
@@ -39,7 +40,7 @@ public sealed class DependencyRuleTests
 
     private static string[] References(string relativePath)
     {
-        var project = XDocument.Load(Path.Combine(RepoRoot(), relativePath));
+        var project = XDocument.Load(RepoRoot.File(relativePath));
         var useMaui = project.Descendants("UseMaui").Any() ? ["UseMaui"] : Array.Empty<string>();
 
         return
@@ -48,16 +49,5 @@ public sealed class DependencyRuleTests
             .. project.Descendants("ProjectReference").Select(e => (string?)e.Attribute("Include") ?? ""),
             .. useMaui,
         ];
-    }
-
-    private static string RepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "WarehouseApp.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("WarehouseApp.slnx not found above the test output.");
     }
 }

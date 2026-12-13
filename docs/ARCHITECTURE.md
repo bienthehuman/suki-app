@@ -66,7 +66,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 | UI helpers | CommunityToolkit.Maui | Toasts, snackbars, converters |
 | DI, config, logging | `MauiProgram` + `Microsoft.Extensions.*` | Same patterns as ASP.NET Core |
 | HTTP | `IHttpClientFactory` + `Microsoft.Extensions.Http.Resilience` | Timeouts and retries set in one place ([RELIABILITY.md](RELIABILITY.md)) |
-| API client | Generated with **Kiota** (decision W1) from Suki's `api/openapi.json` | Per-request headers and OpenAPI 3.1. The choice is confirmed by a spike in 0.3; NSwag is the fallback |
+| API client | Generated with **Kiota** (decision W1) from Suki's `api/openapi.json`, pinned in `api-contract.json` | Confirmed in 0.3: per-request headers for the `Idempotency-Key`, and OpenAPI 3.1. Only the warehouse endpoints are generated. Its per-operation error types are bypassed: `ProblemDetailsHandler` maps every problem once |
 | Token storage | `SecureStorage` | Never `Preferences` |
 | Local storage | **sqlite-net-pcl** (decision W12) | Product cache, scan history, pending actions. A cache, not offline mode (ADR 0006) |
 | Camera scanning | Chosen in slice 1.3 from ZXing.Net.Maui and BarcodeScanning.Native.Maui | Behind `IBarcodeSource`. Android is required; Windows stations use a wedge scanner |
