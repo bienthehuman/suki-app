@@ -8,7 +8,7 @@
 - **ViewModels** live in `Warehouse.Core/ViewModels/<Area>/<Name>ViewModel.cs`, are `partial` and use CommunityToolkit.Mvvm source generators. Commands are `[RelayCommand]` async methods that take a `CancellationToken`.
 - **Services** wrap the generated client: `IPickListService`, `IAuthService`, `ICountService`. ViewModels never call the generated client directly, so tests mock a small interface instead of Kiota's builders.
 - **No business rules in the app.** Local checks (barcode match, quantity cap) only give early feedback; the server's answer always wins.
-- **Every POST goes through `IdempotentAction`** ([RELIABILITY.md](RELIABILITY.md)). An analyzer test lists the service methods that post and checks each one does.
+- **Every POST goes through `IdempotentAction`** ([RELIABILITY.md](RELIABILITY.md)). `IdempotentPostTests` reads Core's source and fails on a `PostAsync` that isn't inside a `RunAsync` with its key on the request. Login is the one exception.
 - **Views** use compiled bindings (`x:DataType`) everywhere, and only the tokens in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md): no hex colours or font sizes in XAML outside `Resources/Styles`.
 - **Nullable on, warnings as errors**, `dotnet format` in CI. `TreatWarningsAsErrors` includes the trimming analyzers in `Warehouse.App`.
 - **Never edit `Warehouse.ApiClient` by hand.** Regenerate it ([CLAUDE.md](../CLAUDE.md) has the command).

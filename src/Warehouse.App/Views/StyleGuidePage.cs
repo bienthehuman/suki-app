@@ -46,6 +46,12 @@ public sealed class StyleGuidePage : ContentPage
         page.Add(new Button { Text = "Pack order SO-2026-000123", Style = Named("DangerButton") });
         page.Add(Row(new Button { Text = "Unpick" }, new Button { Text = "Show", Style = Named("LinkButton") }));
 
+        page.Add(Heading("Tabs"));
+        var tabs = new Grid { ColumnSpacing = 8, ColumnDefinitions = [new(GridLength.Star), new(GridLength.Star)] };
+        tabs.Add(new Button { Text = "Mine", Style = Named("TabSelected") }, 0);
+        tabs.Add(new Button { Text = "Unassigned", Style = Named("Tab") }, 1);
+        page.Add(tabs);
+
         page.Add(Heading("Fields"));
         page.Add(Styled("FieldLabel", "Email"));
         page.Add(new Border { Style = Named("Field"), Content = new Entry { Text = "warehouse@suki.test" } });

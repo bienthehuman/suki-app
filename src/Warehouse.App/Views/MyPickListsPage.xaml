@@ -12,14 +12,88 @@
         <ToolbarItem Text="Sign out" Command="{Binding SignOutCommand}" SemanticProperties.Description="Sign out" />
     </ContentPage.ToolbarItems>
 
-    <VerticalStackLayout Padding="{StaticResource PageGutter}" Spacing="16">
-        <controls:Banner Kind="Error" Text="{Binding Error}" ActionText="Retry" ActionCommand="{Binding LoadCommand}" />
-        <Label Text="{Binding SignedInAs}" Style="{StaticResource Muted}" />
-        <Border Style="{StaticResource Card}">
-            <VerticalStackLayout Spacing="{StaticResource Gap}">
-                <Label Text="No pick lists here yet" Style="{StaticResource Title}" SemanticProperties.HeadingLevel="Level2" />
-                <Label Text="Your lists and the Unassigned tab arrive in the next version of the app." Style="{StaticResource Muted}" />
-            </VerticalStackLayout>
-        </Border>
-    </VerticalStackLayout>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource PageGutter}" RowSpacing="{StaticResource Gap}">
+
+        <!-- Tabs: two plain buttons, no swipe (DESIGN_SYSTEM.md › Principles 5). -->
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Gap}">
+            <Button x:Name="MineTab" Text="Mine" Command="{Binding ShowMineCommand}" Style="{StaticResource TabSelected}" />
+            <Button x:Name="UnassignedTab" Grid.Column="1" Text="Unassigned" Command="{Binding ShowUnassignedCommand}" Style="{StaticResource Tab}" />
+        </Grid>
+
+        <RefreshView
+            Grid.Row="1"
+            IsRefreshing="{Binding Current.IsRefreshing}"
+            Command="{Binding RefreshCommand}">
+            <CollectionView
+                ItemsSource="{Binding Current.Items}"
+                RemainingItemsThreshold="3"
+                RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}"
+                SelectionMode="None">
+
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="{StaticResource Gap}" Padding="0,0,0,8">
+                        <Label Text="{Binding SignedInAs}" Style="{StaticResource Caption}" />
+                        <controls:Banner Kind="Success" Text="{Binding Notice}" />
+                        <controls:Banner Kind="Error" Text="{Binding ClaimError}" ActionText="{Binding ClaimRetryText}" ActionCommand="{Binding RetryClaimCommand}" />
+
+                        <!-- Offline with lists on screen: keep them, say they may be out of date. -->
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding Current.IsStale}">
+                            <controls:Banner Kind="Warning" Text="{Binding Current.StaleError}" ActionText="Retry" ActionCommand="{Binding RefreshCommand}" />
+                            <Label Text="Not current: these are the lists from the last good load." Style="{StaticResource Caption}" />
+                        </VerticalStackLayout>
+
+                        <!-- Error with nothing to show. -->
+                        <controls:Banner Kind="Error" Text="{Binding Current.BlockingError}" ActionText="Retry" ActionCommand="{Binding RefreshCommand}" />
+
+                        <!-- Loading: rows in the shape of the content. -->
+                        <VerticalStackLayout Spacing="{StaticResource Gap}" IsVisible="{Binding Current.ShowSkeleton}" SemanticProperties.Description="Loading pick lists">
+                            <BoxView Style="{StaticResource Skeleton}" HeightRequest="88" />
+                            <BoxView Style="{StaticResource Skeleton}" HeightRequest="88" />
+                            <BoxView Style="{StaticResource Skeleton}" HeightRequest="88" />
+                        </VerticalStackLayout>
+
+                        <!-- Empty: what belongs here, and the action that fills it. -->
+                        <Border Style="{StaticResource Card}" IsVisible="{Binding Current.IsEmpty}">
+                            <VerticalStackLayout Spacing="{StaticResource Gap}">
+                                <Label Text="{Binding Current.EmptyText}" />
+                                <Button
+                                    Text="Show unassigned"
+                                    Command="{Binding ShowUnassignedCommand}"
+                                    IsVisible="{Binding IsMineSelected}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PickListRow">
+                        <Border Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Gap}">
+                                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding List.OrderNumber}" Style="{StaticResource Code}" />
+                                    <Label Text="{Binding List.Contents}" Style="{StaticResource Muted}" />
+                                    <Label Text="{Binding List.Progress}" Style="{StaticResource Caption}" />
+                                </VerticalStackLayout>
+                                <Button
+                                    Grid.Column="1"
+                                    Text="Claim"
+                                    VerticalOptions="Center"
+                                    Command="{Binding ClaimCommand}"
+                                    IsVisible="{Binding CanClaim}"
+                                    SemanticProperties.Description="{Binding ClaimDescription}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.Footer>
+                    <ActivityIndicator IsRunning="{Binding Current.HasMore}" IsVisible="{Binding Current.HasMore}" HeightRequest="48" Margin="0,8" />
+                </CollectionView.Footer>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
 </ContentPage>

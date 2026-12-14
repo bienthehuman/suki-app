@@ -7,7 +7,7 @@
 | Screen | Stage | Route | What it does |
 |---|---|---|---|
 | Login | PoC | `//login` | Email, password (with show/hide), server address. Remembers the email and address |
-| My pick lists | PoC | `//lists` | Until slice 1.1, who is signed in and **Sign out**. Then two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none`), with a claim button (decision W4) |
+| My pick lists | PoC | `//lists` | Two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none&status=open`, so voided lists stay out), with a claim button on each row (decision W4). 25 a page, the next loaded near the end. **Sign out** in the toolbar |
 | Pick list | PoC | `//lists/pick?id=` | Lines with SKU, name, `picked / to pick`. Pack when every line is done. On Windows, the detail pane beside the list |
 | Pick line | PoC | `//lists/pick/line?id=&line=` | The line to pick: big SKU and quantity left, scan, stepper, Confirm pick, Unpick |
 | Scanner | PoC | modal | Full-screen camera; returns the first code it reads |
@@ -20,8 +20,8 @@
 
 The app checks a scanned code first for instant feedback, but **a line counts as done only after Suki confirms it**.
 
-1. **Open my pick lists.** The app fetches `GET /pick-lists?assigned=me&status=open`. Pull to refresh; refetched on every return to the screen.
-2. **Claim (optional).** From Unassigned, `POST /pick-lists/{id}/claim`. 409 `already-claimed` means someone was faster: say so and refresh.
+1. **Open my pick lists.** The app fetches `GET /pick-lists?assigned=me&status=open`. Pull to refresh; refetched on every return to the screen and every switch of tab. If a refresh fails, the last good lists stay on screen marked *not current*, with **Retry**.
+2. **Claim (optional).** From Unassigned, `POST /pick-lists/{id}/claim` with an `Idempotency-Key`. Success switches to Mine, which shows the list. 409 `already-claimed` means someone was faster: say so and refresh Unassigned. A dropped answer offers **Retry**, which sends the same key, so the list can't be claimed twice. Claiming a list you already have is a no-op on Suki's side.
 3. **Open a list.** `GET /pick-lists/{id}` gives lines with barcodes. The screen stays awake (`DeviceDisplay.KeepScreenOn`) while a list is open.
 4. **Pick a line.** The worker taps a line, or simply scans: a scan on the list screen opens the line whose barcode matches.
 5. **Scan.** From any source (camera, wedge, manual). The app compares the code with the line's barcode:
