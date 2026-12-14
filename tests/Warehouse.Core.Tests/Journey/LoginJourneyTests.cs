@@ -21,6 +21,10 @@ public sealed class LoginJourneyTests
             DeviceName = $"journey-{Guid.NewGuid():N}"[..20],
         });
         Assert.False(string.IsNullOrEmpty(issued?.Token));
+
+        // Suki S1: a device token lasts one shift, 12 hours from issue.
+        var expiresAt = DateTimeOffset.Parse(issued!.ExpiresAt!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(expiresAt - DateTimeOffset.UtcNow, TimeSpan.FromHours(11.9), TimeSpan.FromHours(12.1));
         await suki.Tokens.SetAsync(issued!.Token!);
 
         var me = await suki.Client.Me.GetAsync();
