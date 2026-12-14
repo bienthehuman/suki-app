@@ -2,7 +2,7 @@
   <ItemGroup>
     <!-- App -->
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
     <!-- API client and HTTP -->
     <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.0" />
