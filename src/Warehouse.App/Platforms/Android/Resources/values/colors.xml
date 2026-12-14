@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The Android theme's colours, from Accent in docs/DESIGN_SYSTEM.md. -->
 <resources>
-    <color name="colorPrimary">#512BD4</color>
-    <color name="colorPrimaryDark">#2B0B98</color>
-    <color name="colorAccent">#2B0B98</color>
+    <color name="colorPrimary">#1D6A43</color>
+    <color name="colorPrimaryDark">#175736</color>
+    <color name="colorAccent">#1D6A43</color>
 </resources>

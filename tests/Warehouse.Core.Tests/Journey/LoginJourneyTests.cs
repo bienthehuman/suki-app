@@ -1,14 +1,42 @@
 using Warehouse.ApiClient.Models;
 using Warehouse.Core.Api;
+using Warehouse.Core.Navigation;
+using Warehouse.Core.ViewModels.Auth;
+using Warehouse.Core.ViewModels.Lists;
 
 namespace Warehouse.Core.Tests.Journey;
 
 /// <summary>
-/// The skeleton's journey (slice 0.4): log in with a device token, use it, log out. Signs in once,
-/// because Suki allows 5 sign-ins a minute per email. Grows into the full pick in slice 1.4.
+/// The skeleton's journey: log in, use the token, log out, against a real Suki. Each test signs in at
+/// most once, because Suki allows 5 sign-ins a minute per email. Grows into the full pick in slice 1.4.
 /// </summary>
 public sealed class LoginJourneyTests
 {
+    [JourneyFact]
+    public async Task T1_a_warehouse_user_logs_in_sees_who_is_signed_in_and_signs_out()
+    {
+        var suki = new RealSuki();
+        var login = suki.Get<LoginViewModel>();
+        login.Load();
+        login.Email = RealSuki.WarehouseEmail;
+        login.Password = RealSuki.Password;
+
+        await login.LoginCommand.ExecuteAsync(null);
+
+        Assert.Null(login.Error);
+        Assert.NotNull(suki.Tokens.Token);
+        Assert.Equal([Routes.Lists], suki.Navigator.Routes);
+
+        var lists = suki.Get<MyPickListsViewModel>();
+        await lists.LoadCommand.ExecuteAsync(null);
+        Assert.Null(lists.Error);
+        Assert.EndsWith($"({RealSuki.WarehouseEmail})", lists.SignedInAs, StringComparison.Ordinal);
+
+        await lists.SignOutCommand.ExecuteAsync(null);
+        Assert.Null(suki.Tokens.Token);
+        Assert.Equal([Routes.Lists, Routes.Login], suki.Navigator.Routes);
+    }
+
     [JourneyFact]
     public async Task A_warehouse_user_logs_in_on_a_device_uses_the_token_and_logs_out()
     {

@@ -12,7 +12,7 @@
 
 ## Colour tokens
 
-The values are Suki's, with the same measured contrast. They live in `Resources/Styles/Colors.xaml` as `AppThemeColor` pairs, and a test compares that file with this table.
+The values are Suki's, with the same measured contrast. They live in `Resources/Styles/Colors.xaml` as `NameLight` / `NameDark` colour pairs, used through `AppThemeBinding` in `Styles.xaml` (MAUI has no single light/dark colour element). `ColourTokensDocTest` compares that file with this table, and checks the contrast of every pair that carries text: 4.5:1 for text, 3:1 for field outlines.
 
 <!-- colour-tokens:start -->
 | Token | Light | Dark | Used for |
@@ -38,7 +38,7 @@ The app follows the system theme, with a light/dark/system switch in settings. D
 
 ## Type
 
-One face: **Atkinson Hyperlegible Next**, embedded, as in Suki (Suki D27). It tells apart `0/O` and `1/l/I`, which SKUs and barcodes depend on. Codes use it too, with tabular figures, rather than a monospace face.
+One face: **Atkinson Hyperlegible Next**, embedded, as in Suki (Suki D27). It tells apart `0/O` and `1/l/I`, which SKUs and barcodes depend on. Codes use it too, rather than a monospace face. The app embeds four static weights (Regular, Medium, SemiBold, Bold) made from the Google Fonts variable font, with its OFL licence beside them in `Resources/Fonts`. MAUI can't switch on OpenType features, so figures are the font's defaults rather than tabular; the quantity is one number on its own line, so nothing has to line up. The font has no `✓`, so that glyph comes from the system font.
 
 | Style | Size (sp/pt) | Weight | Used for |
 |---|---|---|---|
@@ -113,4 +113,4 @@ A Debug-only page in the app shows every token, type style, component and UX sta
 ## App identity
 
 - Name: **Suki Warehouse**. Tagline: "Pick, pack and count against Suki."
-- Icon: Suki's mark on `Accent`, with a scan bracket. SVG source in `Resources/AppIcon`, splash on `Canvas`.
+- Icon: Suki's mark (the S from Suki's favicon) in a scan bracket, white on `Accent`. SVG sources in `Resources/AppIcon` (background and foreground, the mark inside Android's adaptive-icon safe zone). The splash and the login logo are the same mark on a rounded `Accent` square (`Resources/Splash/splash.svg`, `Resources/Images/logo.svg`), on `Canvas`.

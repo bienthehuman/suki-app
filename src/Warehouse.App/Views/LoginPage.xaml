@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Warehouse.App.Views.LoginPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Warehouse.App.Controls"
+    xmlns:vm="clr-namespace:Warehouse.Core.ViewModels.Auth;assembly=Warehouse.Core"
+    x:DataType="vm:LoginViewModel"
+    Title="Sign in"
+    Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="{StaticResource PageGutter}"
+            Spacing="{StaticResource Gap}"
+            MaximumWidthRequest="{StaticResource FormMaxWidth}">
+
+            <Image
+                Source="logo.png"
+                HeightRequest="72"
+                WidthRequest="72"
+                HorizontalOptions="Start"
+                Margin="0,32,0,8"
+                SemanticProperties.Description="Suki Warehouse" />
+            <Label Text="Suki Warehouse" Style="{StaticResource Title}" />
+            <Label Text="Pick, pack and count against Suki." Style="{StaticResource Muted}" Margin="0,0,0,16" />
+
+            <controls:Banner Kind="Error" Text="{Binding Error}" />
+
+            <Label Text="Email" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+            <Border Style="{StaticResource Field}">
+                <Entry
+                    x:Name="EmailEntry"
+                    Text="{Binding Email}"
+                    Keyboard="Email"
+                    IsSpellCheckEnabled="False"
+                    IsTextPredictionEnabled="False"
+                    ReturnType="Next"
+                    SemanticProperties.Description="Email" />
+            </Border>
+            <Label Text="{Binding EmailError}" Style="{StaticResource FieldError}" IsVisible="{Binding EmailError, Converter={StaticResource IsNotNull}}" />
+
+            <Label Text="Password" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+            <Border Style="{StaticResource Field}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Entry
+                        x:Name="PasswordEntry"
+                        Text="{Binding Password}"
+                        IsPassword="{Binding IsPasswordHidden}"
+                        ReturnType="Next"
+                        SemanticProperties.Description="Password" />
+                    <Button
+                        Grid.Column="1"
+                        Text="{Binding PasswordToggleText}"
+                        Command="{Binding TogglePasswordCommand}"
+                        Style="{StaticResource LinkButton}"
+                        SemanticProperties.Description="{Binding PasswordToggleDescription}" />
+                </Grid>
+            </Border>
+            <Label Text="{Binding PasswordError}" Style="{StaticResource FieldError}" IsVisible="{Binding PasswordError, Converter={StaticResource IsNotNull}}" />
+
+            <Label Text="Server" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+            <Border Style="{StaticResource Field}">
+                <Entry
+                    x:Name="ServerEntry"
+                    Text="{Binding Server}"
+                    Keyboard="Url"
+                    IsSpellCheckEnabled="False"
+                    IsTextPredictionEnabled="False"
+                    ReturnType="Go"
+                    ReturnCommand="{Binding LoginCommand}"
+                    SemanticProperties.Description="Server address" />
+            </Border>
+            <Label Text="{Binding ServerError}" Style="{StaticResource FieldError}" IsVisible="{Binding ServerError, Converter={StaticResource IsNotNull}}" />
+            <Label Text="Your Suki address, for example https://suki.example.com." Style="{StaticResource Hint}" />
+
+            <Grid Margin="0,24,0,0">
+                <Button
+                    Text="Sign in"
+                    Command="{Binding LoginCommand}"
+                    Style="{StaticResource PrimaryButton}"
+                    SemanticProperties.Description="Sign in" />
+                <HorizontalStackLayout
+                    HorizontalOptions="Center"
+                    Spacing="{StaticResource Gap}"
+                    InputTransparent="True"
+                    IsVisible="{Binding LoginCommand.IsRunning}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}">
+                    <ActivityIndicator
+                        IsRunning="True"
+                        HeightRequest="24"
+                        WidthRequest="24"
+                        Color="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+                    <Label
+                        Text="Signing in…"
+                        VerticalOptions="Center"
+                        FontFamily="AtkinsonSemiBold"
+                        TextColor="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+                </HorizontalStackLayout>
+            </Grid>
+
+            <Button
+                x:Name="StyleGuideButton"
+                Text="Style guide"
+                Style="{StaticResource LinkButton}"
+                HorizontalOptions="Start"
+                IsVisible="False"
+                Clicked="OnStyleGuide" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -3,12 +3,10 @@
     x:Class="Warehouse.App.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:Warehouse.App"
-    Title="Warehouse.App">
+    xmlns:views="clr-namespace:Warehouse.App.Views"
+    Title="Suki Warehouse">
 
-    <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
-
+    <!-- Routes from docs/FLOWS.md › Screens (Core's Routes). Pages come from DI. -->
+    <ShellContent Route="login" Title="Sign in" ContentTemplate="{DataTemplate views:LoginPage}" />
+    <ShellContent Route="lists" Title="My pick lists" ContentTemplate="{DataTemplate views:MyPickListsPage}" />
 </Shell>

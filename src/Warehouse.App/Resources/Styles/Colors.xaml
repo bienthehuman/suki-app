@@ -1,44 +1,47 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
-<ResourceDictionary 
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Colour tokens from docs/DESIGN_SYSTEM.md (Suki's values). ColourTokensDocTest keeps the two in step,
+     and ColourContrastTest checks the pairs that carry text. Use them through the styles in Styles.xaml,
+     or {AppThemeBinding Light={StaticResource NameLight}, Dark={StaticResource NameDark}}. -->
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
-
-    <Color x:Key="Primary">#512BD4</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
-    <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
-
-    <Color x:Key="White">White</Color>
-    <Color x:Key="Black">Black</Color>
-    <Color x:Key="Magenta">#D600AA</Color>
-    <Color x:Key="MidnightBlue">#190649</Color>
-    <Color x:Key="OffBlack">#1f1f1f</Color>
-
-    <Color x:Key="Gray100">#E1E1E1</Color>
-    <Color x:Key="Gray200">#C8C8C8</Color>
-    <Color x:Key="Gray300">#ACACAC</Color>
-    <Color x:Key="Gray400">#919191</Color>
-    <Color x:Key="Gray500">#6E6E6E</Color>
-    <Color x:Key="Gray600">#404040</Color>
-    <Color x:Key="Gray900">#212121</Color>
-    <Color x:Key="Gray950">#141414</Color>
-
-    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
-    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
-    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
-    <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
-    <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>
-
-    <SolidColorBrush x:Key="Gray100Brush" Color="{StaticResource Gray100}"/>
-    <SolidColorBrush x:Key="Gray200Brush" Color="{StaticResource Gray200}"/>
-    <SolidColorBrush x:Key="Gray300Brush" Color="{StaticResource Gray300}"/>
-    <SolidColorBrush x:Key="Gray400Brush" Color="{StaticResource Gray400}"/>
-    <SolidColorBrush x:Key="Gray500Brush" Color="{StaticResource Gray500}"/>
-    <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
-    <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
-    <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+    <Color x:Key="CanvasLight">#f5f7f6</Color>
+    <Color x:Key="CanvasDark">#0f1412</Color>
+    <Color x:Key="SurfaceLight">#ffffff</Color>
+    <Color x:Key="SurfaceDark">#161c19</Color>
+    <Color x:Key="Surface2Light">#eaeeec</Color>
+    <Color x:Key="Surface2Dark">#1d2521</Color>
+    <Color x:Key="BorderLight">#d3dad6</Color>
+    <Color x:Key="BorderDark">#2e3833</Color>
+    <Color x:Key="BorderStrongLight">#7d8982</Color>
+    <Color x:Key="BorderStrongDark">#6b7871</Color>
+    <Color x:Key="FgLight">#16201b</Color>
+    <Color x:Key="FgDark">#e5ebe8</Color>
+    <Color x:Key="FgMutedLight">#4a5650</Color>
+    <Color x:Key="FgMutedDark">#b0bbb5</Color>
+    <Color x:Key="FgSubtleLight">#5f6b65</Color>
+    <Color x:Key="FgSubtleDark">#949f99</Color>
+    <Color x:Key="AccentLight">#1d6a43</Color>
+    <Color x:Key="AccentDark">#4fbf86</Color>
+    <Color x:Key="OnAccentLight">#ffffff</Color>
+    <Color x:Key="OnAccentDark">#08160f</Color>
+    <Color x:Key="AccentSoftLight">#e2efe7</Color>
+    <Color x:Key="AccentSoftDark">#163024</Color>
+    <Color x:Key="AccentTextLight">#175736</Color>
+    <Color x:Key="AccentTextDark">#7fd6a8</Color>
+    <Color x:Key="DangerLight">#b42318</Color>
+    <Color x:Key="DangerDark">#f97066</Color>
+    <Color x:Key="DangerSoftLight">#fdecea</Color>
+    <Color x:Key="DangerSoftDark">#3b1613</Color>
+    <Color x:Key="DangerTextLight">#9a1c13</Color>
+    <Color x:Key="DangerTextDark">#fca39c</Color>
+    <Color x:Key="WarningSoftLight">#fdf1e3</Color>
+    <Color x:Key="WarningSoftDark">#382a0d</Color>
+    <Color x:Key="WarningTextLight">#8a3510</Color>
+    <Color x:Key="WarningTextDark">#f8c56b</Color>
+    <Color x:Key="InfoSoftLight">#e7eff9</Color>
+    <Color x:Key="InfoSoftDark">#132741</Color>
+    <Color x:Key="InfoTextLight">#1a4f8a</Color>
+    <Color x:Key="InfoTextDark">#9cc5f6</Color>
 </ResourceDictionary>

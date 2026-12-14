@@ -5,9 +5,10 @@ namespace Warehouse.Core.Auth;
 
 /// <summary>
 /// Adds the device token to every request, and clears it on 401 (expired after a shift, revoked,
-/// or the user deactivated). Sending the user to login and back is the caller's job (slice 1.4).
+/// or the user deactivated), then tells <see cref="ISessionExpiry"/>. Bringing the user back to the
+/// same screen after login is slice 1.4.
 /// </summary>
-public sealed class AuthHandler(ITokenStore tokens) : DelegatingHandler
+public sealed class AuthHandler(ITokenStore tokens, ISessionExpiry expiry) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -22,6 +23,7 @@ public sealed class AuthHandler(ITokenStore tokens) : DelegatingHandler
         if (response.StatusCode == HttpStatusCode.Unauthorized && token is not null)
         {
             await tokens.ClearAsync(cancellationToken).ConfigureAwait(false);
+            await expiry.SessionExpiredAsync().ConfigureAwait(false);
         }
 
         return response;

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Warehouse.App.Views.MyPickListsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Warehouse.App.Controls"
+    xmlns:vm="clr-namespace:Warehouse.Core.ViewModels.Lists;assembly=Warehouse.Core"
+    x:DataType="vm:MyPickListsViewModel"
+    Title="My pick lists">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Sign out" Command="{Binding SignOutCommand}" SemanticProperties.Description="Sign out" />
+    </ContentPage.ToolbarItems>
+
+    <VerticalStackLayout Padding="{StaticResource PageGutter}" Spacing="16">
+        <controls:Banner Kind="Error" Text="{Binding Error}" ActionText="Retry" ActionCommand="{Binding LoadCommand}" />
+        <Label Text="{Binding SignedInAs}" Style="{StaticResource Muted}" />
+        <Border Style="{StaticResource Card}">
+            <VerticalStackLayout Spacing="{StaticResource Gap}">
+                <Label Text="No pick lists here yet" Style="{StaticResource Title}" SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="Your lists and the Unassigned tab arrive in the next version of the app." Style="{StaticResource Muted}" />
+            </VerticalStackLayout>
+        </Border>
+    </VerticalStackLayout>
+</ContentPage>

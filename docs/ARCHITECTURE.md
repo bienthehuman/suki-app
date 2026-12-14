@@ -47,9 +47,12 @@ WarehouseApp.slnx
 |---|---|---|
 | `ITokenStore` | `SecureStorage` (Keystore / DPAPI) | In-memory |
 | `IBarcodeSource` | Camera page, keyboard-wedge `Entry`, manual entry | Channel the test writes to |
-| `INavigator` | Shell routes | Records the routes |
+| `INavigator` | Shell routes (`ShellNavigator`) | Records the routes |
+| `IDialogs` | The confirm sheet (a platform alert for now) | Answers as told, records the question |
+| `ISessionExpiry` | Back to `//login` on a 401 (`ShellNavigator`) | Counts the calls |
+| `IPlatformInfo` | Device model (computer name on Windows), app version, the Debug default server | Fixed values |
 | `IFeedback` | Vibration, beep, toast | Records the calls |
-| `IAppSettings` | `Preferences` (base URL, install ID) | In-memory |
+| `IAppSettings` | `Preferences` (server address, last email, install ID) | In-memory |
 | `IClock` | System clock | Fixed |
 | `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` | SQLite in memory |
 | `IScreenAwake` | `DeviceDisplay.KeepScreenOn` | No-op |
@@ -76,17 +79,19 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 
 ## Configuration and environments
 
-- **Base URL** is a setting on the login screen and in settings: local, Codespaces, or any host. It's stored in `Preferences`; changing it signs the device out.
+- **Server address** is a field on the login screen (and in settings, v1): local, Codespaces, or any host. It's stored in `Preferences`. `ServerAddress.TryParse` tidies what's typed: a bare host gets `https://`, and a trailing `/api/v1` is dropped. Changing it in settings will sign the device out. Debug builds fill in a local Suki: `http://10.0.2.2:8280` on Android, `http://localhost:8280` on Windows. [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) has the run guide.
 - **Android emulator:** the host machine's `localhost` is `10.0.2.2`. Android blocks cleartext HTTP, so Debug builds allow it for `10.0.2.2` and `localhost` only, through a debug-only network security config. Release builds are HTTPS-only (decision W11).
 - **Codespaces** forwards the API on HTTPS. The forwarded port must be public for the app to reach it; the run guide says how.
 
 ## Authentication
 
-1. Login calls `POST /api/v1/auth/tokens` with `email`, `password` and `device_name`. The device name is the model plus the first 8 characters of a per-install ID, made on first launch and kept in `Preferences` (decision W10). Only `warehouse` users can mint tokens (Suki D10).
+1. Login calls `POST /api/v1/auth/tokens` with `email`, `password` and `device_name`. The device name is the model (the computer name on Windows) plus the first 8 characters of a per-install ID, made on first launch and kept in `Preferences` (decision W10), e.g. `Pixel 8 (3f9a0c1e)`. Suki keeps one token per device name, so signing in again on a device replaces its token. Only `warehouse` users can mint tokens (Suki D10).
 2. The token goes to `SecureStorage`.
 3. `AuthHandler : DelegatingHandler` adds `Authorization: Bearer …` to every request.
-4. On 401 it clears the token and asks `INavigator` for the login page, **keeping the current route and its parameters**. After login the user returns to the same pick list and line.
-5. Logout calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. The product cache stays (it isn't per user).
+4. On 401 it clears the token and tells `ISessionExpiry`, which goes to the login page. From slice 1.4 it **keeps the current route and its parameters**, and after login the user returns to the same pick list and line.
+5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user).
+
+On launch, a device still holding a token goes straight to `//lists`; otherwise it opens on login.
 6. Device tokens expire **12 hours after they're issued**, one shift (decision W3, Suki change S1). Today Suki expires them after 30 days without use, so expiry would never happen in a demo.
 
 Login is never retried automatically.
