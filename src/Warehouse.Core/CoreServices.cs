@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
+using Warehouse.Core.PickLists;
 using Warehouse.Core.Settings;
 using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
@@ -18,6 +21,9 @@ public static class CoreServices
         services.AddSingleton<IServerAddress, SettingsServerAddress>();
         services.AddSukiApi(configureApi);
         services.AddSingleton<IAuthService, AuthService>();
+        services.TryAddSingleton<ILocalStore, InMemoryLocalStore>();
+        services.AddSingleton<IdempotentAction>();
+        services.AddSingleton<IPickListService, PickListService>();
         services.AddTransient<LoginViewModel>();
         services.AddTransient<MyPickListsViewModel>();
 

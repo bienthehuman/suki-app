@@ -11,7 +11,7 @@ using Warehouse.Core.Settings;
 namespace Warehouse.Core.Tests.Support;
 
 /// <summary>What one attempt looked like on the wire.</summary>
-public sealed record SentRequest(HttpMethod Method, string Path, string? Authorization, string? IdempotencyKey, string Body);
+public sealed record SentRequest(HttpMethod Method, string Path, string? Authorization, string? IdempotencyKey, string Body, string Query = "");
 
 /// <summary>
 /// Suki's side of the wire for pipeline tests: answers queued in order (the last one repeats),
@@ -69,7 +69,8 @@ public sealed class StubSuki : HttpMessageHandler
             request.RequestUri!.AbsolutePath,
             request.Headers.Authorization?.ToString(),
             request.Headers.TryGetValues(SukiApi.IdempotencyKeyHeader, out var keys) ? keys.Single() : null,
-            body));
+            body,
+            Uri.UnescapeDataString(request.RequestUri.Query)));
 
         _last = _answers.Count > 0 ? _answers.Dequeue() : _last ?? throw new InvalidOperationException("No answer queued.");
         var response = _last();

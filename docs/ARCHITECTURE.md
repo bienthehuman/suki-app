@@ -54,7 +54,7 @@ WarehouseApp.slnx
 | `IFeedback` | Vibration, beep, toast | Records the calls |
 | `IAppSettings` | `Preferences` (server address, last email, install ID) | In-memory |
 | `IClock` | System clock | Fixed |
-| `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` | SQLite in memory |
+| `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` (2A.1); until then Core's `InMemoryLocalStore` | `InMemoryLocalStore` |
 | `IScreenAwake` | `DeviceDisplay.KeepScreenOn` | No-op |
 
 A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.Maui.*` assembly.

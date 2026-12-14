@@ -151,6 +151,23 @@
         <Setter Property="MinimumWidthRequest" Value="{StaticResource TapTarget}" />
     </Style>
 
+    <!-- Tabs: the selected one filled with Accent, the other outlined. -->
+    <Style x:Key="Tab" TargetType="Button">
+        <Setter Property="FontFamily" Value="AtkinsonSemiBold" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource TapTarget}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource FgLight}, Dark={StaticResource FgDark}}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource BorderStrongLight}, Dark={StaticResource BorderStrongDark}}" />
+        <Setter Property="BorderWidth" Value="1" />
+    </Style>
+    <Style x:Key="TabSelected" TargetType="Button" BasedOn="{StaticResource Tab}">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+    </Style>
+
     <!-- Banners: inline at the top of a screen. Errors are banners, never toasts. -->
     <Style x:Key="BannerInfo" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource InfoSoftLight}, Dark={StaticResource InfoSoftDark}}" />
