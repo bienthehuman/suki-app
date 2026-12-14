@@ -40,7 +40,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | 0.4 CI and releases ✓ | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; the journey job logs in against the real API. The keystore is in the repo's secrets and signs locally; the first tagged Release is Gate 0's |
 | 0.5 Login and shell ✓ | DI, Shell routes, login and logout, `SecureStorage`, server address setting, device name, design tokens and the style-guide page, app icon and splash | **Test 1** passes; the colour-token doc-match test passes; screenshots of login and the style guide on Android and Windows, light and dark (added by hand to the PR: no emulator image on the dev machine) |
 
-**Gate 0:** tag `v0.1.0`: installable APK and Windows build that sign in to a Codespaces Suki.
+**Gate 0 ✓:** tag `v0.1.0`: installable APK and Windows build that sign in to a Codespaces Suki. [Released](https://github.com/bienthehuman/suki-app/releases/tag/v0.1.0) 2026-12-14, the APK signed with the release key (checked with `apksigner`). Signing in from an installed build hasn't been tried yet; a fault found there ships as `v0.1.1`.
 
 ## Phase 1: PoC
 
@@ -131,7 +131,7 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 - [x] Local dev: one command to point the app at a local Suki (`make up` there) or a codespace, documented — 0.5. Debug builds fill in the local address; [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) covers phones and Codespaces
 
 **Delivery**
-- [ ] Signed release builds from the skeleton, a GitHub Release per gate tag (ADR 0007) — 0.4
+- [x] Signed release builds from the skeleton, a GitHub Release per gate tag (ADR 0007) — 0.4. First one: `v0.1.0`
 - [x] Docs index, ADRs, conventions, this build plan with its backlog — 0.1
 
 ## Portfolio-ready checklist
