@@ -79,7 +79,7 @@ public sealed class IdempotentAction(ILocalStore store)
 }
 ```
 
-Every failure comes back as an `ActionResult`, so a ViewModel handles each class in one `switch` rather than a mix of results and exceptions. `IdempotentPostTests` reads Core's source and fails if a generated-client `PostAsync` isn't inside a `RunAsync` with its key on the request; login is the one exception. `IdempotentAction` arrived with the first POST, claim, in slice 1.1.
+Every failure comes back as an `ActionResult`, so a ViewModel handles each class in one `switch` rather than a mix of results and exceptions. `IdempotentPostTests` reads Core's source and fails if a generated-client `PostAsync` isn't inside a `RunAsync` with its key on the request; login is the one exception. `IdempotentAction` arrived with the first POST, claim, in slice 1.1. The scopes in use: `claim:{list}`, `pick:{list}:{line}` (body: the trimmed barcode and the quantity) and `unpick:{list}:{line}`.
 
 - **A changed body is a new action.** If the user changes the quantity after a failed attempt, the pending key is dropped and a new one made. Sending the old key with a new body would be a 422 `idempotency-key-reused`.
 - **The pending action lives in SQLite** from slice 2A.1, so a retry after the app is killed still uses the same key. Until then `ILocalStore` keeps it in memory, which covers Retry while the app is open. Suki keeps keys for 7 days; a pending action older than 12 hours (one token) is dropped with a note in the scan log.

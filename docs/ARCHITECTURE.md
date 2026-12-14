@@ -55,7 +55,7 @@ WarehouseApp.slnx
 | `IAppSettings` | `Preferences` (server address, last email, install ID) | In-memory |
 | `IClock` | System clock | Fixed |
 | `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` (2A.1); until then Core's `InMemoryLocalStore` | `InMemoryLocalStore` |
-| `IScreenAwake` | `DeviceDisplay.KeepScreenOn` | No-op |
+| `IScreenAwake` | `DeviceDisplay.KeepScreenOn` (`DisplayScreenAwake`). Core's `KeepAwake` counts the screens holding it | Records the changes |
 
 A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.Maui.*` assembly.
 

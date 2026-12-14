@@ -49,7 +49,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | Slice | Scope | Done when |
 |---|---|---|
 | 1.1 My pick lists ✓ | Mine and Unassigned tabs, claim, pull to refresh, loading, empty and error states. `IdempotentAction` moved here from 1.2, because claim is the first POST | ViewModel tests for each state and for 409 `already-claimed` |
-| 1.2 Pick a line | Pick list and pick line screens, Confirm pick, Unpick with confirm, manual entry, keep-awake | **Test 2**: the line updates and the web app shows the pick after one refresh |
+| 1.2 Pick a line ✓ | Pick list and pick line screens, Confirm pick, Unpick with confirm, manual entry, keep-awake | **Test 2**: the line updates and the web app shows the pick after one refresh. The journey checks it as the demo sales manager, through a web session, then unpicks the line |
 | 1.3 Camera scanning | Compare the two libraries (spike notes in the PR), `IBarcodeSource` camera adapter, permission handling with a manual fallback, scan feedback | **Test 3**: wrong barcode gives red feedback and no API call. Permission denied offers manual entry |
 | 1.4 Pack and resume | Pack and unpack with confirm, saving the route, 401 → login → resume | **Tests 4 and 5**. The journey test runs login → claim → pick every line → pack, and checks `packed` as a sales manager |
 

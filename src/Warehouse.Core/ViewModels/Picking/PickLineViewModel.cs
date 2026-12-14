@@ -1,0 +1,396 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Warehouse.Core.Actions;
+using Warehouse.Core.Api;
+using Warehouse.Core.Navigation;
+using Warehouse.Core.PickLists;
+using Warehouse.Core.Platform;
+
+namespace Warehouse.Core.ViewModels.Picking;
+
+/// <summary>
+/// The pick line screen (FLOWS.md › Picking, steps 5 and 6): check the barcode, set the quantity, Confirm
+/// pick. The app checks the code first so a wrong item costs no request, but the line counts as picked
+/// only when Suki says so. Unpick is the correction. The barcode is typed here; the camera is slice 1.3.
+/// </summary>
+public sealed partial class PickLineViewModel(IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake)
+    : ObservableObject
+{
+    private IDisposable? _awake;
+    private Func<Task>? _retry;
+
+    /// <summary>From the route: <c>line?id=</c>.</summary>
+    public int ListId { get; set; }
+
+    /// <summary>From the route: <c>line?line=</c>.</summary>
+    public int LineId { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Line), nameof(Title), nameof(NextText), nameof(ShowPickForm), nameof(ShowDone), nameof(DoneText), nameof(LeftCaption))]
+    public partial PickList? List { get; set; }
+
+    public PickLine? Line => List?.Line(LineId);
+
+    public string Title => List?.OrderNumber ?? "Pick line";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSkeleton))]
+    public partial bool IsLoading { get; set; }
+
+    public bool ShowSkeleton => IsLoading && Line is null;
+
+    /// <summary>What the worker typed, or (from 1.3) what the camera read.</summary>
+    [ObservableProperty]
+    public partial string? Barcode { get; set; }
+
+    /// <summary>The barcode matches this line, so Confirm pick may send it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirm))]
+    public partial bool IsMatched { get; set; }
+
+    /// <summary>"SKU-101 ✓" or "Wrong item: …": the answer to the last check.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanMatch), nameof(ScanWrong))]
+    public partial string? ScanMessage { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanMatch), nameof(ScanWrong))]
+    public partial bool ScanFailed { get; set; }
+
+    /// <summary>The check's answer when it matched, shown in the success colour with the check mark.</summary>
+    public string? ScanMatch => ScanFailed ? null : ScanMessage;
+
+    /// <summary>The check's answer when it didn't: shown as an error, and nothing was sent.</summary>
+    public string? ScanWrong => ScanFailed ? ScanMessage : null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirm), nameof(CanDecrease), nameof(CanIncrease))]
+    public partial int Quantity { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirm), nameof(ConfirmText), nameof(CanUnpick), nameof(CanDecrease), nameof(CanIncrease))]
+    public partial bool IsSending { get; set; }
+
+    public string ConfirmText => IsSending ? "Sending…" : "Confirm pick";
+
+    [ObservableProperty]
+    public partial string? Error { get; set; }
+
+    /// <summary>"Retry" while an action's key is kept after a dropped answer; Retry sends it again.</summary>
+    [ObservableProperty]
+    public partial string? RetryText { get; set; }
+
+    [ObservableProperty]
+    public partial string? Notice { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGone), nameof(ShowPickForm), nameof(ShowDone))]
+    public partial string? Gone { get; set; }
+
+    public bool IsGone => Gone is not null;
+
+    /// <summary>Barcode, stepper and Confirm pick: while the line still has something left to pick.</summary>
+    public bool ShowPickForm => !IsGone && Line is { IsDone: false };
+
+    /// <summary>The line is done, as Suki confirmed: the check, and the way on.</summary>
+    public bool ShowDone => !IsGone && Line is { IsDone: true };
+
+    public string? DoneText => Line is { } line ? $"✓ Picked {line.QtyPicked} of {line.QtyToPick}" : null;
+
+    /// <summary>Under the big number: what it counts.</summary>
+    public string? LeftCaption => Line is { } line
+        ? $"{line.Unit} left to pick, of {line.QtyToPick}" + (line.IsStarted ? $" ({line.QtyPicked} picked)" : "")
+        : null;
+
+    public bool CanConfirm => IsMatched && !IsSending && Line is { IsDone: false } line && Quantity >= 1 && Quantity <= line.Left;
+
+    public bool CanDecrease => !IsSending && Quantity > 1;
+
+    /// <summary>Capped at what is left (decision W8): the server's 422 should only fire if the list changed.</summary>
+    public bool CanIncrease => !IsSending && Line is { } line && Quantity < line.Left;
+
+    public bool CanUnpick => !IsSending && Line is { IsStarted: true };
+
+    /// <summary>Once the line is done: on to the next line still to pick, or back to the list.</summary>
+    public string NextText => List?.NextToPick(LineId) is null ? "Back to the list" : "Next line";
+
+    public string QuantityDescription => Line is { } line ? $"Quantity to pick, {Quantity} {line.Unit}" : "Quantity to pick";
+
+    [RelayCommand]
+    private async Task AppearAsync(CancellationToken cancellationToken)
+    {
+        _awake ??= keepAwake.Hold();
+        await LoadAsync(cancellationToken);
+    }
+
+    [RelayCommand]
+    private void Disappear()
+    {
+        _awake?.Dispose();
+        _awake = null;
+    }
+
+    /// <summary>
+    /// The quick check (FLOWS.md › Picking, step 5): a match sets the quantity to what is left (decision W5);
+    /// a wrong item says so and sends nothing.
+    /// </summary>
+    [RelayCommand]
+    private void CheckBarcode()
+    {
+        Notice = null;
+        if (Line is not { } line)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Barcode))
+        {
+            Fail("Enter the barcode on the label.");
+            return;
+        }
+
+        if (!line.Matches(Barcode))
+        {
+            Fail($"Wrong item: that barcode isn't {line.Sku}.");
+            return;
+        }
+
+        IsMatched = true;
+        ScanFailed = false;
+        ScanMessage = $"{line.Sku} ✓";
+        Quantity = line.Left;
+
+        void Fail(string message)
+        {
+            IsMatched = false;
+            ScanFailed = true;
+            ScanMessage = message;
+        }
+    }
+
+    [RelayCommand]
+    private void Increase()
+    {
+        if (CanIncrease)
+        {
+            Quantity++;
+        }
+    }
+
+    [RelayCommand]
+    private void Decrease()
+    {
+        if (CanDecrease)
+        {
+            Quantity--;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ConfirmPickAsync()
+    {
+        if (!CanConfirm || Line is not { } line)
+        {
+            return;
+        }
+
+        var barcode = Barcode!;
+        var qty = Quantity;
+        await SendAsync(() => lists.PickAsync(ListId, line.Id, barcode, qty), ConfirmPickAsync, picked =>
+        {
+            var now = picked.Line(LineId);
+            Notice = now is null ? null : $"Picked {now.QtyPicked} of {now.QtyToPick}";
+            IsMatched = false;
+            Barcode = null;
+            ScanMessage = null;
+        });
+    }
+
+    /// <summary>The correction for a pick: asks first, naming the line, then puts it back to nothing picked.</summary>
+    [RelayCommand]
+    private async Task UnpickAsync()
+    {
+        if (!CanUnpick || Line is not { } line)
+        {
+            return;
+        }
+
+        if (!await dialogs.ConfirmAsync(
+            $"Unpick {line.Sku}?",
+            $"The {line.QtyPicked} {line.Unit} recorded for {line.Name} go back to the shelf. The line goes back to 0 of {line.QtyToPick}.",
+            "Unpick",
+            "Keep the pick"))
+        {
+            return;
+        }
+
+        await SendUnpickAsync();
+    }
+
+    /// <summary>Sends the action whose answer was lost again, with the same key, so it can't count twice.</summary>
+    [RelayCommand]
+    private Task RetryAsync() => _retry?.Invoke() ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private Task NextAsync() => List?.NextToPick(LineId) is { } next
+        ? navigator.GoToAsync(Routes.NextLine(ListId, next.Id))
+        : navigator.GoToAsync(Routes.Back);
+
+    [RelayCommand]
+    private Task BackToListsAsync() => navigator.GoToAsync(Routes.Lists);
+
+    partial void OnBarcodeChanged(string? value)
+    {
+        // A different code needs checking again before it can be sent.
+        IsMatched = false;
+        if (!string.IsNullOrEmpty(value))
+        {
+            ScanMessage = null;
+        }
+    }
+
+    partial void OnQuantityChanged(int value)
+    {
+        // Typing is allowed, but never past what is left on the line (decision W8).
+        if (Line is { Left: > 0 } line && value > line.Left)
+        {
+            Quantity = line.Left;
+            return;
+        }
+
+        OnPropertyChanged(nameof(QuantityDescription));
+    }
+
+    private async Task LoadAsync(CancellationToken cancellationToken = default)
+    {
+        IsLoading = true;
+        Error = null;
+        RetryText = null;
+        _retry = null;
+        try
+        {
+            Show(await lists.GetAsync(ListId, cancellationToken));
+            if (Line is null)
+            {
+                Gone = "This line is no longer on the list.";
+            }
+        }
+        catch (ApiProblemException e) when (e.Class == ErrorClass.Transient)
+        {
+            Error = "No connection. Tap Retry to load the line again.";
+            RetryText = "Retry";
+            _retry = () => LoadAsync();
+        }
+        catch (ApiProblemException e)
+        {
+            Explain(e);
+        }
+        finally
+        {
+            IsLoading = false;
+            OnPropertyChanged(nameof(ShowSkeleton));
+        }
+    }
+
+    private Task SendUnpickAsync()
+    {
+        var line = Line!;
+        return SendAsync(() => lists.UnpickAsync(ListId, line.Id), SendUnpickAsync, unpicked =>
+        {
+            Notice = $"{line.Sku} unpicked: 0 of {line.QtyToPick}.";
+            IsMatched = false;
+        });
+    }
+
+    private async Task SendAsync(Func<Task<ActionResult<PickList>>> send, Func<Task> retry, Action<PickList> done)
+    {
+        Error = null;
+        Notice = null;
+        RetryText = null;
+        _retry = null;
+        IsSending = true;
+        ActionResult<PickList> result;
+        try
+        {
+            result = await send();
+        }
+        finally
+        {
+            IsSending = false;
+        }
+
+        if (result.Succeeded)
+        {
+            // Suki's answer is the current list (RELIABILITY.md › Stale data): show it, not our guess.
+            Show(result.Value!);
+            done(result.Value!);
+            return;
+        }
+
+        var problem = result.Problem!;
+        if (problem.Class == ErrorClass.Transient)
+        {
+            _retry = retry;
+            RetryText = "Retry";
+        }
+
+        Explain(problem);
+
+        // A definite no means the list changed under us: fetch what's true now, keeping the message.
+        if (problem.Class == ErrorClass.Rejected)
+        {
+            IsMatched = false;
+            try
+            {
+                Show(await lists.GetAsync(ListId));
+            }
+            catch (ApiProblemException e) when (e.Class == ErrorClass.Gone)
+            {
+                Explain(e);
+            }
+            catch (ApiProblemException)
+            {
+                // The rejection is the news; a failed refetch leaves the line as it was.
+            }
+        }
+    }
+
+    private void Show(PickList list)
+    {
+        List = list;
+        if (Line is { } line)
+        {
+            Quantity = Math.Max(1, line.Left);
+        }
+
+        OnPropertyChanged(nameof(CanConfirm));
+        OnPropertyChanged(nameof(CanIncrease));
+        OnPropertyChanged(nameof(CanDecrease));
+        OnPropertyChanged(nameof(CanUnpick));
+    }
+
+    private void Explain(ApiProblemException problem)
+    {
+        switch (problem.Class)
+        {
+            case ErrorClass.Gone:
+                Gone = PickingText.Gone;
+                break;
+            case ErrorClass.Auth:
+                break; // ISessionExpiry is already taking the user to login.
+            case ErrorClass.Transient:
+                Error = PickingText.NoConnection;
+                break;
+            case ErrorClass.Rejected when problem.Slug == "validation":
+                Error = First(problem.Problem.FieldErrors("qty"))
+                    ?? First(problem.Problem.FieldErrors("barcode"))
+                    ?? problem.UserMessage;
+                break;
+            default:
+                Error = problem.UserMessage;
+                break;
+        }
+    }
+
+    private static string? First(IReadOnlyList<string> messages) => messages.Count > 0 ? messages[0] : null;
+}

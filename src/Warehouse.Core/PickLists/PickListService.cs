@@ -29,7 +29,39 @@ public sealed class PickListService(Func<SukiClient> client, IdempotentAction ac
             var claimed = await client().PickLists[listId].Claim.PostAsync(
                 config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key), ct).ConfigureAwait(false);
 
-            return PickListSummary.From(claimed?.Data ?? throw new ApiProblemException(
-                new ApiProblem(200, null, null, "The claim answer had no pick list.", null, null), ErrorClass.Bug));
+            return PickListSummary.From(claimed?.Data ?? throw NoList("claim"));
         }, cancellationToken);
+
+    public async Task<PickList> GetAsync(int listId, CancellationToken cancellationToken = default)
+    {
+        var found = await client().PickLists[listId].GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return PickList.From(found?.Data ?? throw NoList("list"));
+    }
+
+    public Task<ActionResult<PickList>> PickAsync(int listId, int lineId, string barcode, int qty, CancellationToken cancellationToken = default)
+    {
+        var code = barcode.Trim();
+
+        // The body is part of the action: the same code and quantity reuse the key, anything else is new.
+        return actions.RunAsync($"pick:{listId}:{lineId}", $"{code}|{qty}", async (key, ct) =>
+        {
+            var picked = await client().PickLists[listId].Lines[lineId].Pick.PostAsync(
+                new PickRequest { Barcode = code, Qty = qty },
+                config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key), ct).ConfigureAwait(false);
+
+            return PickList.From(picked?.Data ?? throw NoList("pick"));
+        }, cancellationToken);
+    }
+
+    public Task<ActionResult<PickList>> UnpickAsync(int listId, int lineId, CancellationToken cancellationToken = default) =>
+        actions.RunAsync($"unpick:{listId}:{lineId}", "", async (key, ct) =>
+        {
+            var unpicked = await client().PickLists[listId].Lines[lineId].Unpick.PostAsync(
+                config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key), ct).ConfigureAwait(false);
+
+            return PickList.From(unpicked?.Data ?? throw NoList("unpick"));
+        }, cancellationToken);
+
+    private static ApiProblemException NoList(string answer) =>
+        new(new ApiProblem(200, null, null, $"The {answer} answer had no pick list.", null, null), ErrorClass.Bug);
 }

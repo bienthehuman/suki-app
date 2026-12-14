@@ -31,6 +31,7 @@ public static class MauiProgram
         services.AddSingleton(Preferences.Default);
         services.AddSingleton(DeviceInfo.Current);
         services.AddSingleton(AppInfo.Current);
+        services.AddSingleton(DeviceDisplay.Current);
         services.AddSingleton<ITokenStore, SecureTokenStore>();
         services.AddSingleton<IAppSettings, PreferencesAppSettings>();
         services.AddSingleton<IPlatformInfo, MauiPlatformInfo>();
@@ -38,12 +39,15 @@ public static class MauiProgram
         services.AddSingleton<INavigator>(sp => sp.GetRequiredService<ShellNavigator>());
         services.AddSingleton<ISessionExpiry>(sp => sp.GetRequiredService<ShellNavigator>());
         services.AddSingleton<IDialogs, ShellDialogs>();
+        services.AddSingleton<IScreenAwake, DisplayScreenAwake>();
 
         services.AddWarehouseCore();
 
         services.AddSingleton<AppShell>();
         services.AddTransient<LoginPage>();
         services.AddTransient<MyPickListsPage>();
+        services.AddTransient<PickListPage>();
+        services.AddTransient<PickLinePage>();
 #if DEBUG
         services.AddTransient<StyleGuidePage>();
         builder.Logging.AddDebug();
