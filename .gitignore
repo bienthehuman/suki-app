@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 *.jks
 !dev.keystore
 .env
+
+# Build outputs from make release-*
+artifacts/

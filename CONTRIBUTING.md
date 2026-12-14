@@ -16,6 +16,8 @@ make fmt        # fix formatting
 make fmt-check  # what CI runs
 make client     # regenerate the API client from the Suki spec pinned in api-contract.json
 make android    # Android Debug APK
+make release-android  # trimmed release APK in artifacts/android (debug-signed unless ANDROID_KEYSTORE is set)
+SUKI_BASE_URL=http://localhost:8280 make journey  # the journey tests against a running Suki (make up in ../suki)
 ```
 
 The Windows build (`dotnet build src/Warehouse.App -f net10.0-windows10.0.19041.0`) runs only on Windows.

@@ -1,0 +1,131 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  # Format, the generated-client drift check (ADR 0004) and the Core tests. The MAUI Android
+  # workload is needed only because `dotnet format` restores the App project too.
+  core:
+    name: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-android
+      - name: Format
+        run: make fmt-check
+      - name: Generated client matches the pinned Suki spec
+        run: make client-check
+      - name: Core tests, with coverage
+        run: dotnet test tests/Warehouse.Core.Tests --collect "XPlat Code Coverage" --results-directory coverage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage
+          retention-days: 7
+
+  # The trimmed release APK, debug-signed (ADR 0007): trimming and release-only problems fail
+  # here, in the PR that causes them. Tags sign with the release key in release.yml.
+  android:
+    name: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-android
+      - name: Android SDK packages the build needs
+        run: >
+          dotnet build src/Warehouse.App -f net10.0-android -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSdkLicenses=True
+      - run: make release-android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: artifacts/android/*-Signed.apk
+          retention-days: 7
+
+  # The packing-station build: unpackaged and self-contained (W17). Only Windows can build it.
+  windows:
+    name: windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-windows
+      # Only the Windows target: otherwise restore wants the Android workload too.
+      - name: Publish
+        run: >
+          dotnet publish src/Warehouse.App -f net10.0-windows10.0.19041.0 -p:BuildAndroid=false -c Release
+          -r win-x64 --self-contained -p:WindowsAppSDKSelfContained=true
+          -o artifacts/windows
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path artifacts/windows/* -DestinationPath artifacts/suki-warehouse-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-zip
+          path: artifacts/suki-warehouse-windows-x64.zip
+          retention-days: 7
+
+  # The automated demo (ADR 0008): Suki at the pinned commit, with its demo seed, and the app's
+  # real HTTP pipeline driven against it. In 0.4 it logs in and out; from 1.4 it picks and packs.
+  journey:
+    name: journey
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pinned Suki commit
+        id: pin
+        run: |
+          echo "repository=$(jq -r .repository api-contract.json)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(jq -r .ref api-contract.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.pin.outputs.repository }}
+          ref: ${{ steps.pin.outputs.ref }}
+          path: suki
+      - name: Boot Suki with the demo seed
+        working-directory: suki
+        run: |
+          cp api/.env.example api/.env
+          make up
+          docker compose exec -T app php artisan db:seed --force
+          curl -sSf http://localhost:8280/up > /dev/null
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: make journey
+        env:
+          SUKI_BASE_URL: http://localhost:8280
+      - name: Suki logs on failure
+        if: failure()
+        working-directory: suki
+        run: docker compose logs --tail 50 app; tail -30 api/storage/logs/laravel.log || true
