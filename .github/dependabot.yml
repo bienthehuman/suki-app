@@ -4,6 +4,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The app stays on .NET 10 LTS (ARCHITECTURE.md): no major bumps of the platform packages.
+    ignore:
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Maui.*"
+        update-types: ["version-update:semver-major"]
     groups:
       maui-and-extensions:
         patterns: ["Microsoft.Maui.*", "Microsoft.Extensions.*", "CommunityToolkit.*"]

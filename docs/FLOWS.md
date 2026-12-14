@@ -7,14 +7,14 @@
 | Screen | Stage | Route | What it does |
 |---|---|---|---|
 | Login | PoC | `//login` | Email, password (with show/hide), server address. Remembers the email and address |
-| My pick lists | PoC | `//lists` | Two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none`), with a claim button (decision W4) |
+| My pick lists | PoC | `//lists` | Until slice 1.1, who is signed in and **Sign out**. Then two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none`), with a claim button (decision W4) |
 | Pick list | PoC | `//lists/pick?id=` | Lines with SKU, name, `picked / to pick`. Pack when every line is done. On Windows, the detail pane beside the list |
 | Pick line | PoC | `//lists/pick/line?id=&line=` | The line to pick: big SKU and quantity left, scan, stepper, Confirm pick, Unpick |
 | Scanner | PoC | modal | Full-screen camera; returns the first code it reads |
 | Pack confirmation | PoC | sheet | "Pack order SO-2026-000123? 4 lines, 38 units." |
 | Cycle count | v1 | `//count` | Scan a product, enter the counted quantity, add more, submit the count |
 | Settings | v1 | `//settings` | Server address, theme, sound, vibration, scan history for the shift, sign out, version |
-| Style guide | 0.4, Debug only | `//styleguide` | Tokens, components, UX states |
+| Style guide | 0.5, Debug only | `styleguide` | Tokens, type, components, UX states, with a light/dark switch. Opened from a Debug-only link on the login screen |
 
 ## Picking, step by step
 

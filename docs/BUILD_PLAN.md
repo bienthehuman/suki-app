@@ -16,12 +16,12 @@
 
 Small PRs in the Suki repo, each with its own tests, API changelog entry and docs. They wait on review there, so they go early.
 
-| # | Change | Needed by | Why |
-|---|---|---|---|
-| S1 | Device tokens expire 12 hours after they're issued (one shift), replacing the 30-day idle rule for device tokens. RBAC.md updated | 1.4 (test 5) | With no expiry in a shift, a 401 mid-session never happens for real (decision W3) |
-| S2 | A request ID on every response (`X-Request-Id`), in the problem body as `instance` on 5xx, and in the log line | 2C | The Bug class needs an error ID to match a crash report to the server log |
-| S3 | A test-only middleware that drops the connection after a response is committed, when `APP_ENV` is `local` or `demo` and the request carries `X-Test-Drop-Response: 1` | 2A.1 (test 6) | Shows the two projects' guarantees working together, on demand |
-| S4 | An optional `source` on the pick body (`camera`, `wedge`, `manual`; default `camera`), stored on the line and in the audit row | 2B.2 | Supervisors can see how often labels are keyed by hand (decision W19) |
+| # | Change | Needed by | Why | Status |
+|---|---|---|---|---|
+| S1 | Device tokens expire 12 hours after they're issued (one shift), replacing the 30-day idle rule for device tokens. RBAC.md updated | 1.4 (test 5) | With no expiry in a shift, a 401 mid-session never happens for real (decision W3) | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
+| S2 | A request ID on every response (`X-Request-Id`), in the problem body as `instance` on 5xx, and in the log line | 2C | The Bug class needs an error ID to match a crash report to the server log | Not started |
+| S3 | A test-only middleware that drops the connection after a response is committed, when `APP_ENV` is `local` or `demo` and the request carries `X-Test-Drop-Response: 1` | 2A.1 (test 6) | Shows the two projects' guarantees working together, on demand | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
+| S4 | An optional `source` on the pick body (`camera`, `wedge`, `manual`; default `camera`), stored on the line and in the audit row | 2B.2 | Supervisors can see how often labels are keyed by hand (decision W19) | Not started |
 
 ## Phase 0: Foundation
 
@@ -38,7 +38,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | 0.2 Repo and scaffold ✓ | The solution and four projects, `global.json`, `Directory.Build.props` (nullable, warnings as errors), repo hygiene files (see checklist), `scripts/setup.sh` for the MAUI workloads and Android SDK, the Core-has-no-MAUI test | `scripts/setup.sh && dotnet test` passes on a fresh clone; Android Debug builds on Linux |
 | 0.3 API client ✓ | Kiota spike against Suki's spec, `api-contract.json` pin, generated client, drift check, `ApiProblemException`, the error classifier with its doc-match test, the HTTP pipeline (`ProblemDetailsHandler`, `AuthHandler`, resilience) | The client compiles and round-trips a problem body; every row of the error-classes table has a test; a POST without a key isn't retried |
 | 0.4 CI and releases ✓ | Workflows: format, Core tests, signed trimmed Android release APK, Windows build on a Windows runner, the journey job booting Suki at the pinned tag. `main` protected; release on tag | All jobs green; the journey job logs in against the real API. The keystore is in the repo's secrets and signs locally; the first tagged Release is Gate 0's |
-| 0.5 Login and shell | DI, Shell routes, login and logout, `SecureStorage`, server address setting, device name, design tokens and the style-guide page, app icon and splash | **Test 1** passes; the colour-token doc-match test passes; screenshots of login and the style guide on Android and Windows, light and dark |
+| 0.5 Login and shell ✓ | DI, Shell routes, login and logout, `SecureStorage`, server address setting, device name, design tokens and the style-guide page, app icon and splash | **Test 1** passes; the colour-token doc-match test passes; screenshots of login and the style guide on Android and Windows, light and dark (added by hand to the PR: no emulator image on the dev machine) |
 
 **Gate 0:** tag `v0.1.0`: installable APK and Windows build that sign in to a Codespaces Suki.
 
@@ -118,17 +118,17 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 - [x] LICENSE, SECURITY.md, CONTRIBUTING.md, Dependabot (NuGet and Actions) — 0.2. CLAUDE.md (environment quirks) — 0.1
 
 **Product shell**
-- [ ] App icon (SVG source), splash, app name and tagline, a title per screen, error and empty states — 0.5
+- [x] App icon (SVG source), splash, app name and tagline, a title per screen, error and empty states — 0.5
 - [x] Design system accepted before screens — 0.1
 - [ ] UX states on every screen: loading, empty, error, offline, gone, confirm-destructive, toasts; sentence case; focus styles; show/hide on the password field — 0.5 onwards
 - [ ] Accessibility: semantic descriptions and headings from the first screens; TalkBack and Accessibility Insights pass at each gate; colour-token contrast test — 0.5 onwards
 - [x] Form factors decided: phone portrait on Android, one or two panes on Windows — 0.1
 
 **Backend and data** (the backend is Suki)
-- [ ] Device token auth, 401 handling, no tokens outside `SecureStorage` — 0.5
+- [x] Device token auth, 401 handling, no tokens outside `SecureStorage` — 0.5. Resuming the screen after a 401 is 1.4
 - [ ] Problem-details errors mapped to classes, request ID shown on Bug errors — 0.3/2C (S2)
 - [x] No secrets in the repo: the release keystore and its passwords are GitHub secrets (and a local copy outside the repo); PR and Debug builds use the debug key — 0.4
-- [ ] Local dev: one command to point the app at a local Suki (`make up` there) or a codespace, documented — 0.5
+- [x] Local dev: one command to point the app at a local Suki (`make up` there) or a codespace, documented — 0.5. Debug builds fill in the local address; [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) covers phones and Codespaces
 
 **Delivery**
 - [ ] Signed release builds from the skeleton, a GitHub Release per gate tag (ADR 0007) — 0.4

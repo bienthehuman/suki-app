@@ -1,4 +1,11 @@
 using Microsoft.Extensions.Logging;
+using Warehouse.App.Adapters;
+using Warehouse.App.Views;
+using Warehouse.Core;
+using Warehouse.Core.Auth;
+using Warehouse.Core.Navigation;
+using Warehouse.Core.Platform;
+using Warehouse.Core.Settings;
 
 namespace Warehouse.App;
 
@@ -11,11 +18,34 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .ConfigureFonts(fonts =>
             {
-                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-                fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+                fonts.AddFont("AtkinsonHyperlegibleNext-Regular.ttf", "AtkinsonRegular");
+                fonts.AddFont("AtkinsonHyperlegibleNext-Medium.ttf", "AtkinsonMedium");
+                fonts.AddFont("AtkinsonHyperlegibleNext-SemiBold.ttf", "AtkinsonSemiBold");
+                fonts.AddFont("AtkinsonHyperlegibleNext-Bold.ttf", "AtkinsonBold");
             });
 
+        var services = builder.Services;
+
+        // Platform adapters for Core's interfaces (ARCHITECTURE.md › Projects and the dependency rule).
+        services.AddSingleton(SecureStorage.Default);
+        services.AddSingleton(Preferences.Default);
+        services.AddSingleton(DeviceInfo.Current);
+        services.AddSingleton(AppInfo.Current);
+        services.AddSingleton<ITokenStore, SecureTokenStore>();
+        services.AddSingleton<IAppSettings, PreferencesAppSettings>();
+        services.AddSingleton<IPlatformInfo, MauiPlatformInfo>();
+        services.AddSingleton<ShellNavigator>();
+        services.AddSingleton<INavigator>(sp => sp.GetRequiredService<ShellNavigator>());
+        services.AddSingleton<ISessionExpiry>(sp => sp.GetRequiredService<ShellNavigator>());
+        services.AddSingleton<IDialogs, ShellDialogs>();
+
+        services.AddWarehouseCore();
+
+        services.AddSingleton<AppShell>();
+        services.AddTransient<LoginPage>();
+        services.AddTransient<MyPickListsPage>();
 #if DEBUG
+        services.AddTransient<StyleGuidePage>();
         builder.Logging.AddDebug();
 #endif
 
