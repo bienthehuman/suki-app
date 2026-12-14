@@ -11,6 +11,10 @@ public partial class AppShell : Shell
     {
         InitializeComponent();
         _auth = auth;
+
+        // Pushed on top of the lists: //lists/pick?id= and //lists/pick/line?id=&line=.
+        Routing.RegisterRoute(Routes.PickListRoute, typeof(Views.PickListPage));
+        Routing.RegisterRoute(Routes.PickLineRoute, typeof(Views.PickLinePage));
 #if DEBUG
         Routing.RegisterRoute(Routes.StyleGuide, typeof(Views.StyleGuidePage));
 #endif

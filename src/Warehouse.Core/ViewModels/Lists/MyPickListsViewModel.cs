@@ -9,7 +9,7 @@ namespace Warehouse.Core.ViewModels.Lists;
 
 /// <summary>
 /// My pick lists (FLOWS.md › Picking, steps 1 and 2): the Mine and Unassigned tabs, refetched on every
-/// visit and on pull to refresh, and claiming from Unassigned. Opening a list is slice 1.2.
+/// visit and on pull to refresh, claiming from Unassigned, and opening a list of your own.
 /// </summary>
 public sealed partial class MyPickListsViewModel : ObservableObject
 {
@@ -24,7 +24,7 @@ public sealed partial class MyPickListsViewModel : ObservableObject
         _lists = lists;
         _navigator = navigator;
         _dialogs = dialogs;
-        Mine = new PickListTabViewModel(lists, PickListFilter.Mine, l => new PickListRow(l, null));
+        Mine = new PickListTabViewModel(lists, PickListFilter.Mine, l => new PickListRow(l, null, OpenAsync));
         Unassigned = new PickListTabViewModel(lists, PickListFilter.Unassigned, l => new PickListRow(l, ClaimAsync));
         Current = Mine;
     }
@@ -115,6 +115,8 @@ public sealed partial class MyPickListsViewModel : ObservableObject
         Current = tab;
         await tab.RefreshAsync(cancellationToken);
     }
+
+    private Task OpenAsync(PickListRow row) => _navigator.GoToAsync(Routes.PickList(row.List.Id));
 
     private async Task ClaimAsync(PickListRow row)
     {

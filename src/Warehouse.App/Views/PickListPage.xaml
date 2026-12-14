@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Warehouse.App.Views.PickListPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Warehouse.App.Controls"
+    xmlns:vm="clr-namespace:Warehouse.Core.ViewModels.Picking;assembly=Warehouse.Core"
+    x:DataType="vm:PickListViewModel"
+    Title="{Binding Title}">
+
+    <Grid>
+        <!-- Gone: the list was reassigned or cancelled. Say so, and offer the way back. -->
+        <VerticalStackLayout Padding="{StaticResource PageGutter}" Spacing="{StaticResource Gap}" IsVisible="{Binding IsGone}">
+            <controls:Banner Kind="Error" Text="{Binding Gone}" />
+            <Button Text="Back to my pick lists" Command="{Binding BackToListsCommand}" Style="{StaticResource PrimaryButton}" />
+        </VerticalStackLayout>
+
+        <RefreshView
+            Padding="{StaticResource PageGutter}"
+            IsRefreshing="{Binding IsRefreshing}"
+            Command="{Binding RefreshCommand}">
+            <CollectionView ItemsSource="{Binding Lines}" SelectionMode="None" IsVisible="{Binding ShowLines}">
+
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="{StaticResource Gap}" Padding="0,0,0,8">
+                        <Label Text="{Binding Title}" Style="{StaticResource Title}" SemanticProperties.HeadingLevel="Level1" />
+                        <Label Text="{Binding Progress}" Style="{StaticResource Muted}" />
+                        <controls:Banner Kind="Success" Text="{Binding AllPickedText}" />
+
+                        <!-- Offline with lines on screen: keep them, say they may be out of date. -->
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding IsStale}">
+                            <controls:Banner Kind="Warning" Text="{Binding StaleError}" ActionText="Retry" ActionCommand="{Binding RefreshCommand}" />
+                            <Label Text="Not current: these are the lines from the last good load." Style="{StaticResource Caption}" />
+                        </VerticalStackLayout>
+                        <controls:Banner Kind="Error" Text="{Binding BlockingError}" ActionText="Retry" ActionCommand="{Binding RefreshCommand}" />
+
+                        <VerticalStackLayout Spacing="{StaticResource Gap}" IsVisible="{Binding ShowSkeleton}" SemanticProperties.Description="Loading the pick list">
+                            <BoxView Style="{StaticResource Skeleton}" HeightRequest="88" />
+                            <BoxView Style="{StaticResource Skeleton}" HeightRequest="88" />
+                            <BoxView Style="{StaticResource Skeleton}" HeightRequest="88" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PickLineRow">
+                        <!-- The whole row is the tap target. A line Suki has confirmed turns AccentSoft with a check. -->
+                        <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding Description}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenCommand}" />
+                            </Border.GestureRecognizers>
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding Line.IsDone}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentSoftLight}, Dark={StaticResource AccentSoftDark}}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Gap}" MinimumHeightRequest="{StaticResource TapTarget}">
+                                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Line.Sku}" Style="{StaticResource Code}" />
+                                    <Label Text="{Binding Line.Name}" Style="{StaticResource Muted}" />
+                                    <Label Text="{Binding Line.Status}" Style="{StaticResource Caption}" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="1" Text="{Binding Line.Count}" Style="{StaticResource Title}" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

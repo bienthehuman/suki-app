@@ -93,6 +93,7 @@ public sealed class StubSuki : HttpMessageHandler
         services.AddSingleton<INavigator>(app.Navigator);
         services.AddSingleton<IDialogs>(app.Dialogs);
         services.AddSingleton<ISessionExpiry>(app.Expiry);
+        services.AddSingleton<IScreenAwake>(app.Screen);
         services.AddWarehouseCore(o => o.RetryDelay = TimeSpan.Zero);
         services.AddHttpClient(SukiApi.ClientName).ConfigurePrimaryHttpMessageHandler(() => this);
         app.Services = services.BuildServiceProvider();
@@ -114,6 +115,8 @@ public sealed class StubSuki : HttpMessageHandler
         public ScriptedDialogs Dialogs { get; } = new();
 
         public RecordingSessionExpiry Expiry { get; } = new();
+
+        public RecordingScreenAwake Screen { get; } = new();
 
         public IServiceProvider Services { get; set; } = null!;
 

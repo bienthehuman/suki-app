@@ -71,7 +71,11 @@
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="vm:PickListRow">
-                        <Border Style="{StaticResource Card}">
+                        <!-- On Mine the whole row opens the list; on Unassigned the Claim button is the action. -->
+                        <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding RowDescription}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenCommand}" />
+                            </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Gap}">
                                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                                     <Label Text="{Binding List.OrderNumber}" Style="{StaticResource Code}" />

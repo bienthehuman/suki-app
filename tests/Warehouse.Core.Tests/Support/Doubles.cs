@@ -58,3 +58,13 @@ public sealed class RecordingSessionExpiry : ISessionExpiry
         return Task.CompletedTask;
     }
 }
+
+/// <summary>Whether the display is being kept on, and every change.</summary>
+public sealed class RecordingScreenAwake : IScreenAwake
+{
+    public List<bool> Changes { get; } = [];
+
+    public bool IsOn => Changes.Count > 0 && Changes[^1];
+
+    public void KeepOn(bool keepOn) => Changes.Add(keepOn);
+}
