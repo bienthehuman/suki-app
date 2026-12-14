@@ -40,7 +40,7 @@ namespace Warehouse.ApiClient.Auth.Tokens
         {
         }
         /// <summary>
-        /// Issue a device token
+        /// The token expires 12 hours after it is issued (one shift), at `expires_at`. After thatevery request gets 401 and the device logs in again.
         /// </summary>
         /// <returns>A <see cref="global::Warehouse.ApiClient.Auth.Tokens.TokensPostResponse"/></returns>
         /// <param name="body">The request body</param>
@@ -69,7 +69,7 @@ namespace Warehouse.ApiClient.Auth.Tokens
             return await RequestAdapter.SendAsync<global::Warehouse.ApiClient.Auth.Tokens.TokensPostResponse>(requestInfo, global::Warehouse.ApiClient.Auth.Tokens.TokensPostResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Issue a device token
+        /// The token expires 12 hours after it is issued (one shift), at `expires_at`. After thatevery request gets 401 and the device logs in again.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

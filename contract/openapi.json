@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.22.0",
+        "version": "0.23.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -565,6 +565,7 @@
         "/auth/tokens": {
             "post": {
                 "operationId": "v1.auth.tokens.store",
+                "description": "The token expires 12 hours after it is issued (one shift), at `expires_at`. After that\nevery request gets 401 and the device logs in again.",
                 "summary": "Issue a device token",
                 "tags": [
                     "DeviceToken"
@@ -589,10 +590,15 @@
                                     "properties": {
                                         "token": {
                                             "type": "string"
+                                        },
+                                        "expires_at": {
+                                            "type": "string",
+                                            "description": "ISO 8601 UTC."
                                         }
                                     },
                                     "required": [
-                                        "token"
+                                        "token",
+                                        "expires_at"
                                     ]
                                 }
                             }
