@@ -1,0 +1,17 @@
+namespace Warehouse.Core.Settings;
+
+/// <summary>
+/// Plain settings kept in <c>Preferences</c> on the device (docs/ARCHITECTURE.md). Never the token:
+/// that is <see cref="Auth.ITokenStore"/>.
+/// </summary>
+public interface IAppSettings
+{
+    /// <summary>What the user typed for the server, as entered; <see cref="ServerAddress"/> reads it.</summary>
+    string? ServerAddress { get; set; }
+
+    /// <summary>The last email that signed in, so the login screen can fill it in.</summary>
+    string? LastEmail { get; set; }
+
+    /// <summary>A random ID made on first launch and kept for the life of the install (decision W10).</summary>
+    string InstallId { get; }
+}

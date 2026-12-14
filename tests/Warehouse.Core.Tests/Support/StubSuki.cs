@@ -4,6 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Warehouse.ApiClient;
 using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
+using Warehouse.Core.Navigation;
+using Warehouse.Core.Platform;
+using Warehouse.Core.Settings;
 
 namespace Warehouse.Core.Tests.Support;
 
@@ -73,6 +76,48 @@ public sealed class StubSuki : HttpMessageHandler
         response.RequestMessage = request;
 
         return response;
+    }
+
+    /// <summary>
+    /// The whole of Core (services and ViewModels, <see cref="CoreServices.AddWarehouseCore"/>) on this stub,
+    /// with the test doubles below standing in for the platform.
+    /// </summary>
+    public App BuildApp()
+    {
+        var app = new App(this);
+        var services = new ServiceCollection();
+        services.AddSingleton<ITokenStore>(Tokens);
+        services.AddSingleton<IAppSettings>(app.Settings);
+        services.AddSingleton<IPlatformInfo>(app.Platform);
+        services.AddSingleton<INavigator>(app.Navigator);
+        services.AddSingleton<IDialogs>(app.Dialogs);
+        services.AddSingleton<ISessionExpiry>(app.Expiry);
+        services.AddWarehouseCore(o => o.RetryDelay = TimeSpan.Zero);
+        services.AddHttpClient(SukiApi.ClientName).ConfigurePrimaryHttpMessageHandler(() => this);
+        app.Services = services.BuildServiceProvider();
+
+        return app;
+    }
+
+    /// <summary>Core as the app runs it, with every platform adapter replaced by a double.</summary>
+    public sealed class App(StubSuki suki)
+    {
+        public StubSuki Suki { get; } = suki;
+
+        public InMemoryAppSettings Settings { get; } = new() { ServerAddress = "https://suki.test" };
+
+        public FakePlatform Platform { get; } = new();
+
+        public RecordingNavigator Navigator { get; } = new();
+
+        public ScriptedDialogs Dialogs { get; } = new();
+
+        public RecordingSessionExpiry Expiry { get; } = new();
+
+        public IServiceProvider Services { get; set; } = null!;
+
+        public T Get<T>()
+            where T : notnull => Services.GetRequiredService<T>();
     }
 
     private sealed record FixedServer(Uri Current) : IServerAddress;

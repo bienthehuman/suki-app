@@ -2,11 +2,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Warehouse.ApiClient;
 using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
+using Warehouse.Core.Navigation;
+using Warehouse.Core.Platform;
+using Warehouse.Core.Settings;
 using Warehouse.Core.Tests.Support;
 
 namespace Warehouse.Core.Tests.Journey;
 
-/// <summary>The app's real pipeline (AddSukiApi), pointed at a running Suki with its demo seed.</summary>
+/// <summary>
+/// The app's real Core (AddWarehouseCore: services, ViewModels, pipeline), pointed at a running Suki
+/// with its demo seed. Only the platform adapters are doubles.
+/// </summary>
 public sealed class RealSuki
 {
     public const string BaseUrlVariable = "SUKI_BASE_URL";
@@ -16,18 +22,35 @@ public sealed class RealSuki
 
     public RealSuki()
     {
+        Settings.ServerAddress = Environment.GetEnvironmentVariable(BaseUrlVariable)!;
+
         var services = new ServiceCollection();
         services.AddSingleton<ITokenStore>(Tokens);
-        services.AddSingleton<IServerAddress>(new Server(new Uri(Environment.GetEnvironmentVariable(BaseUrlVariable)!)));
-        services.AddSukiApi();
-        Client = services.BuildServiceProvider().GetRequiredService<SukiClient>();
+        services.AddSingleton<IAppSettings>(Settings);
+        services.AddSingleton<IPlatformInfo>(new FakePlatform { DeviceModel = $"journey-{Guid.NewGuid():N}"[..20] });
+        services.AddSingleton<INavigator>(Navigator);
+        services.AddSingleton<IDialogs>(Dialogs);
+        services.AddSingleton<ISessionExpiry>(Expiry);
+        services.AddWarehouseCore();
+        Services = services.BuildServiceProvider();
     }
 
-    public SukiClient Client { get; }
+    public IServiceProvider Services { get; }
+
+    public SukiClient Client => Get<SukiClient>();
 
     public InMemoryTokenStore Tokens { get; } = new();
 
+    public InMemoryAppSettings Settings { get; } = new() { InstallId = Guid.NewGuid().ToString("N") };
+
+    public RecordingNavigator Navigator { get; } = new();
+
+    public ScriptedDialogs Dialogs { get; } = new();
+
+    public RecordingSessionExpiry Expiry { get; } = new();
+
     public static string Password => Environment.GetEnvironmentVariable("SUKI_DEMO_PASSWORD") ?? "password";
 
-    private sealed record Server(Uri Current) : IServerAddress;
+    public T Get<T>()
+        where T : notnull => Services.GetRequiredService<T>();
 }

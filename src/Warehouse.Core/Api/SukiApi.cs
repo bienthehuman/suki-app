@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Microsoft.Kiota.Abstractions.Authentication;
@@ -25,6 +26,7 @@ public static class SukiApi
         services.AddOptions<SukiApiOptions>().Configure(o => configure?.Invoke(o));
         services.AddTransient<ProblemDetailsHandler>();
         services.AddTransient<AuthHandler>();
+        services.TryAddSingleton<ISessionExpiry, NoSessionExpiry>();
 
         services.AddHttpClient(ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
             .AddHttpMessageHandler<ProblemDetailsHandler>()
@@ -56,6 +58,7 @@ public static class SukiApi
 
             return new SukiClient(adapter);
         });
+        services.AddTransient<Func<SukiClient>>(sp => () => sp.GetRequiredService<SukiClient>());
 
         return services;
     }

@@ -37,11 +37,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- Placeholder icon and splash in Suki's accent; the real ones land in 0.5. -->
+		<!-- Icon: Suki's S in a scan bracket on Accent. Splash: the same mark on Canvas (DESIGN_SYSTEM.md › App identity). -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1D6A43" />
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#F5F7F6" BaseSize="128,128" />
 		<MauiImage Include="Resources\Images\*" />
-		<MauiFont Include="Resources\Fonts\*" />
+		<MauiFont Include="Resources\Fonts\*.ttf" />
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
