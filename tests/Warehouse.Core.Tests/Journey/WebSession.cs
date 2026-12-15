@@ -51,6 +51,19 @@ public sealed class WebSession : IDisposable
         return doc.RootElement.GetProperty("data").Clone();
     }
 
+    /// <summary>Cancels an order as the web app does (test 7): <c>POST /orders/{id}/cancel</c> with a reason.</summary>
+    public async Task CancelOrderAsync(int orderId, string reason)
+    {
+        using var cancel = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/orders/{orderId}/cancel")
+        {
+            Content = JsonContent.Create(new { reason }),
+        };
+        cancel.Headers.Add("X-XSRF-TOKEN", XsrfToken());
+        cancel.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString()); // the web app sends one with every POST
+        var answer = await _http.SendAsync(cancel);
+        Assert.True(answer.IsSuccessStatusCode, $"Cancel order {orderId}: {(int)answer.StatusCode} {await answer.Content.ReadAsStringAsync()}");
+    }
+
     public void Dispose() => _http.Dispose();
 
     private string XsrfToken() =>

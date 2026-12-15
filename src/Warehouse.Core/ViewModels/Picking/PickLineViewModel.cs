@@ -15,7 +15,8 @@ namespace Warehouse.Core.ViewModels.Picking;
 /// only when Suki says so. Unpick is the correction. The barcode is scanned with the camera, or typed.
 /// </summary>
 public sealed partial class PickLineViewModel(
-    IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback, Workplace workplace)
+    IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback, Workplace workplace,
+    AppLifecycle lifecycle)
     : ObservableObject
 {
     private IDisposable? _awake;
@@ -157,6 +158,8 @@ public sealed partial class PickLineViewModel(
     {
         workplace.Visit(new Place(ListId, LineId));
         _awake ??= keepAwake.Hold();
+        lifecycle.Resumed -= OnResumed;
+        lifecycle.Resumed += OnResumed;
         await LoadAsync(cancellationToken);
     }
 
@@ -165,6 +168,16 @@ public sealed partial class PickLineViewModel(
     {
         _awake?.Dispose();
         _awake = null;
+        lifecycle.Resumed -= OnResumed;
+    }
+
+    /// <summary>Back from the background: what's true now, unless an action is on its way.</summary>
+    private async void OnResumed(object? sender, EventArgs e)
+    {
+        if (!IsSending && !IsLoading)
+        {
+            await LoadAsync();
+        }
     }
 
     /// <summary>The worker typed the code (manual entry, FLOWS.md › Scanning sources).</summary>
@@ -359,7 +372,11 @@ public sealed partial class PickLineViewModel(
         try
         {
             Show(await lists.GetAsync(ListId, cancellationToken));
-            if (Line is null)
+            if (List is { Cancelled: true })
+            {
+                Gone = PickingText.Cancelled;
+            }
+            else if (Line is null)
             {
                 Gone = "This line is no longer on the list.";
             }
@@ -438,6 +455,12 @@ public sealed partial class PickLineViewModel(
             try
             {
                 Show(await lists.GetAsync(ListId));
+                if (List is { Cancelled: true })
+                {
+                    // Test 7: say the order was cancelled, in place of Suki's "can't change".
+                    Gone = PickingText.Cancelled;
+                    Error = null;
+                }
             }
             catch (ApiProblemException e) when (e.Class == ErrorClass.Gone)
             {

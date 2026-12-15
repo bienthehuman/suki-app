@@ -59,7 +59,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 
 | Batch | Slices |
 |---|---|
-| 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
+| 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
 | 2B Warehouse extras | **2B.1** Windows two-pane layout for packing stations. **2B.2** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3** Product cache and scan history. **2B.4** Cycle counts; **test 9** in the journey |
 | 2C Polish | Theme switch, accessibility labels and a TalkBack and Accessibility Insights pass, 200% text, background restore, Sentry with Suki's request ID (S2), sound and vibration settings |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
@@ -108,6 +108,8 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W21 | The whole answer is read inside each attempt (`WholeAnswerHandler`, slice 2A.1) | RELIABILITY | Found building test 6: Kiota reads the body after the pipeline, so an answer cut off mid-body escaped unretried and unclassed. Suki's answers are small, so buffering costs nothing |
 | W22 | A `Retry-After` over 5 seconds goes straight to Retry instead of being waited out | RELIABILITY | Waiting would outlast the 30-second budget and lose Suki's message |
 | W23 | Unconfirmed actions are offered on My pick lists (Retry or Discard), one at a time, oldest first; older than 12 hours they're dropped, without a scan-log note until 2B.3 | RELIABILITY, FLOWS | One place to find them, whatever screen they came from, and never sent unasked. Reopening the exact line after a restart waits for 2C's background restore |
+| W24 | A cancelled order shows the Gone state with its own message and the button back, rather than going back to the lists by itself | RELIABILITY, DESIGN_SYSTEM | The worker sees why the list vanished before it does. Spotted from the refetched list (`voided`, or the order `cancelled`), not from the 409's text |
+| W25 | The screen on view fetches again on return from the background from 2A.2, not 2C | RELIABILITY | It's the stale-data rule, and cheap: a lifecycle event in Core. 2C keeps restoring the place after the process was ended |
 
 ## Phase 0 baseline checklist
 

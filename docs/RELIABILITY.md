@@ -93,8 +93,10 @@ Every failure comes back as an `ActionResult`, so a ViewModel handles each class
 
 Another device or the web app can change an order mid-pick: a sales manager cancels it or reassigns the list. So:
 
-- The pick list is fetched on entry to its screen, after every Rejected or Gone answer, and on return from the background.
+- The pick list is fetched on entry to its screen, after every Rejected or Gone answer, and on return from the background: Core's `AppLifecycle` hears the window resume (MAUI fires no `OnAppearing` then), and the pick list, the pick line and the lists tab on view fetch again, unless an action is on its way (2A.2).
 - A cached list is never trusted for more than one action. After each successful pick the app uses the pick list Suki returns, which is current.
+- **A cancelled order** (test 7). Suki voids the list and keeps it visible, and the next pick, unpick or pack gets 409 `invalid-transition` ("The order is cancelled, so its pick list can't change."). That is Rejected, so the app fetches the list again; a list that is `voided`, or whose order is `cancelled`, shows the Gone state with "This order was cancelled. There's nothing more to pick or pack on it." in place of Suki's message, and the button back to my pick lists. A list opened after the cancel shows the same. The list is gone from Mine (it lists `status=open` only). Any other refusal keeps Suki's message and the refreshed list (decision W24).
+- **Reassigned** lists are still Gone through the 403 on the next action. The list itself stays readable to every warehouse user, so the app can't tell from a fetch that it has been reassigned.
 - The product cache only gives instant scan feedback. It never decides whether a pick is allowed.
 
 ## The showpiece (test 6)

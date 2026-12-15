@@ -110,7 +110,7 @@ The pending action survives the app being killed. On the next launch My pick lis
 
 ## Screen state
 
-The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). The place is kept in memory. After the app is killed it isn't reopened as such: an unconfirmed action is offered on the lists, and Retry opens its pick list (2A.1). Return from the background comes in 2C.
+The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). The place is kept in memory. After the app is killed it isn't reopened as such: an unconfirmed action is offered on the lists, and Retry opens its pick list (2A.1). Back from the background, the screen on view fetches again (2A.2, [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data)); restoring the place after Android ends the process while it is in the background comes in 2C.
 
 ## Builds and releases
 

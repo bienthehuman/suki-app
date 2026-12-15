@@ -2,8 +2,11 @@ using Warehouse.ApiClient.Models;
 
 namespace Warehouse.Core.PickLists;
 
-/// <summary>One pick list with its lines, as the pick list and pick line screens show it.</summary>
-public sealed record PickList(int Id, string OrderNumber, bool Started, IReadOnlyList<PickLine> Lines, int OrderId = 0, bool Packed = false)
+/// <summary>
+/// One pick list with its lines, as the pick list and pick line screens show it. <paramref name="Cancelled"/>:
+/// a manager cancelled the order, so Suki voided the list and nothing on it can change (test 7).
+/// </summary>
+public sealed record PickList(int Id, string OrderNumber, bool Started, IReadOnlyList<PickLine> Lines, int OrderId = 0, bool Packed = false, bool Cancelled = false)
 {
     public int Units => Lines.Sum(l => l.QtyToPick);
 
@@ -31,7 +34,8 @@ public sealed record PickList(int Id, string OrderNumber, bool Started, IReadOnl
         list.OrderStatus == OrderStatus.Picking,
         [.. (list.Lines ?? []).Select(PickLine.From)],
         list.OrderId ?? 0,
-        list.OrderStatus == OrderStatus.Packed);
+        list.OrderStatus == OrderStatus.Packed,
+        list.Status == PickListStatus.Voided || list.OrderStatus == OrderStatus.Cancelled);
 }
 
 /// <summary>One line: what to take from the shelf, and how much of it Suki has recorded.</summary>

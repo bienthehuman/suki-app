@@ -5,6 +5,7 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
+using Warehouse.Core.Platform;
 
 namespace Warehouse.Core.ViewModels.Lists;
 
@@ -22,11 +23,14 @@ public sealed partial class MyPickListsViewModel : ObservableObject
     private readonly IDialogs _dialogs;
     private readonly Workplace _workplace;
     private readonly IdempotentAction _actions;
+    private readonly AppLifecycle _lifecycle;
 
-    public MyPickListsViewModel(IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs, Workplace workplace, IdempotentAction actions)
+    public MyPickListsViewModel(
+        IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs, Workplace workplace, IdempotentAction actions, AppLifecycle lifecycle)
     {
         _workplace = workplace;
         _actions = actions;
+        _lifecycle = lifecycle;
         _auth = auth;
         _lists = lists;
         _navigator = navigator;
@@ -103,6 +107,8 @@ public sealed partial class MyPickListsViewModel : ObservableObject
     private async Task AppearAsync(CancellationToken cancellationToken)
     {
         _workplace.Visit(Place.Lists);
+        _lifecycle.Resumed -= OnResumed;
+        _lifecycle.Resumed += OnResumed;
         if (User is null)
         {
             try
@@ -118,6 +124,9 @@ public sealed partial class MyPickListsViewModel : ObservableObject
         await LoadUnconfirmedAsync(cancellationToken);
         await Current.RefreshAsync(cancellationToken);
     }
+
+    [RelayCommand]
+    private void Disappear() => _lifecycle.Resumed -= OnResumed;
 
     /// <summary>Sends the unconfirmed action again with its saved key, then reopens its pick list.</summary>
     [RelayCommand]
@@ -189,6 +198,15 @@ public sealed partial class MyPickListsViewModel : ObservableObject
         await _actions.DiscardAsync(action.Scope);
         UnconfirmedError = null;
         await LoadUnconfirmedAsync(CancellationToken.None);
+    }
+
+    /// <summary>Back from the background: the current tab, fresh (RELIABILITY.md › Stale data).</summary>
+    private async void OnResumed(object? sender, EventArgs e)
+    {
+        if (!Current.IsLoading)
+        {
+            await Current.RefreshAsync(CancellationToken.None);
+        }
     }
 
     private async Task LoadUnconfirmedAsync(CancellationToken cancellationToken)

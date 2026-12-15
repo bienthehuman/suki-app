@@ -101,7 +101,7 @@ See [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data). In short: the pi
 | Camera permission denied | Explain why the camera is needed, link to app settings, and offer manual entry. Never crash. The permission is asked for the first time Scan is tapped, not at launch |
 | Screen sleep | `KeepScreenOn` while a pick list or count is open; released when leaving |
 | Gloves and poor light | 48 dp targets (56 for primary actions), high contrast, large quantity text ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) |
-| Sent to background mid-pick | Route saved on every navigation; on resume the same list and line reopen and the list is refetched |
+| Sent to background mid-pick | Route saved on every navigation. On resume the screen on view fetches its list again (2A.2), so a cancel or a change made meanwhile shows at once; reopening the place after the process was ended in the background comes in 2C |
 | Killed mid-request | The pending action and its key are in SQLite; on the next launch My pick lists offers it in the retry banner (Retry or Discard), never sending it unasked (2A.1) |
 | Rotation and window resize | Phone is portrait-locked; Windows switches between one and two panes at 900 wide |
 | Hardware back button | Goes back one screen; never leaves a pick mid-*Sending* without asking |
