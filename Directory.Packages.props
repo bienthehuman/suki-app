@@ -11,6 +11,8 @@
     <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.0.0" />
+    <!-- Local storage (decision W12): pending actions from 2A.1, the product cache and scan log from 2B.3 -->
+    <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />
     <!-- Tests -->
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

@@ -7,8 +7,9 @@ using Warehouse.Core.ViewModels.Picking;
 namespace Warehouse.Core.Tests.Journey;
 
 /// <summary>
-/// The pick journey against a real Suki, through the app's ViewModels (tests 2, 4 and 5): log in, take a
-/// list, pick every line, the first one checked in the web app as a sales manager (test 2), the session
+/// The pick journey against a real Suki, through the app's ViewModels (tests 2, 4, 5 and 6): log in, take a
+/// list, pick every line, the first one's answer dropped and retried with the same key (test 6) and then
+/// checked in the web app as a sales manager (test 2), the session
 /// ending part-way and login bringing the worker back (test 5), then pack and see <c>packed</c> in the web
 /// app (test 4). Then unpack and unpick, so the demo data is as it was. One test, because Suki allows 5
 /// sign-ins a minute per email: this signs in twice and the login journeys twice.
@@ -17,7 +18,7 @@ namespace Warehouse.Core.Tests.Journey;
 public sealed class PickJourneyTests
 {
     [JourneyFact]
-    public async Task T2_T4_T5_pick_every_line_resume_after_a_401_pack_and_the_web_app_shows_each_step()
+    public async Task T2_T4_T5_T6_pick_every_line_retry_a_dropped_answer_resume_after_a_401_pack_and_the_web_app_shows_each_step()
     {
         var suki = new RealSuki();
         await SignInAsync(suki);
@@ -52,14 +53,24 @@ public sealed class PickJourneyTests
             line.Barcode = line.Line.Barcode;
             line.CheckBarcodeCommand.Execute(null);
             Assert.Equal(toPick, line.Quantity); // what is left (W5)
-            await line.ConfirmPickCommand.ExecuteAsync(null);
+            if (i == 0)
+            {
+                await PickWithTheAnswerDroppedThenRetryAsync(suki, line);
+            }
+            else
+            {
+                await line.ConfirmPickCommand.ExecuteAsync(null);
+            }
+
             Assert.True(line.Error is null, $"Line {i + 1} of {lineIds.Count} (id {lineIds[i]}, list {listId}): {line.Error}");
             Assert.Equal($"Picked {toPick} of {toPick}", line.Notice);
             Assert.True(line.ShowDone);
 
             if (i == 0)
             {
-                // T2: the web app shows the pick on its next load, and the order is in picking.
+                // T2: the web app shows the pick on its next load, and the order is in picking. After
+                // T6's dropped answers and Retry, once: a second pick of the whole line would have been
+                // refused, and would show double here.
                 var seen = await web.PickListAsync(listId);
                 Assert.Equal(toPick, PickedOn(seen, lineIds[0]));
                 Assert.Equal("picking", seen.GetProperty("order_status").GetString());
@@ -93,6 +104,29 @@ public sealed class PickJourneyTests
         Assert.All(after.GetProperty("lines").EnumerateArray(), l => Assert.Equal(0, l.GetProperty("qty_picked").GetInt32()));
 
         await lists.SignOutCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>
+    /// T6: Suki records the pick, then every answer is cut off on the way back, the pipeline's retries too.
+    /// The app offers Retry (nothing shown as picked yet); Retry sends the same key and Suki replays the
+    /// first answer instead of picking again.
+    /// </summary>
+    private static async Task PickWithTheAnswerDroppedThenRetryAsync(RealSuki suki, PickLineViewModel line)
+    {
+        var from = suki.Drops.Sent.Count;
+        suki.Drops.On = true;
+        await line.ConfirmPickCommand.ExecuteAsync(null);
+        suki.Drops.On = false;
+
+        Assert.Equal(PickingText.NoConnection, line.RetryMessage);
+        Assert.Equal(0, line.Line!.QtyPicked);
+
+        await line.RetryCommand.ExecuteAsync(null);
+
+        var picks = suki.Drops.Sent.Skip(from).Where(s => s.Path.EndsWith("/pick", StringComparison.Ordinal)).ToList();
+        Assert.Equal([true, true, true, false], picks.Select(p => p.Dropped)); // three attempts dropped, then Retry
+        Assert.Single(picks.Select(p => p.Key).Distinct());
+        Assert.NotNull(picks[0].Key);
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Warehouse.ApiClient;
+using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
@@ -84,10 +85,16 @@ public sealed class StubSuki : HttpMessageHandler
     /// The whole of Core (services and ViewModels, <see cref="CoreServices.AddWarehouseCore"/>) on this stub,
     /// with the test doubles below standing in for the platform.
     /// </summary>
-    public App BuildApp()
+    /// <param name="store">The local store, e.g. a <see cref="SqliteLocalStore"/> shared with an earlier "run" of the app; in memory if not given.</param>
+    public App BuildApp(ILocalStore? store = null)
     {
         var app = new App(this);
         var services = new ServiceCollection();
+        if (store is not null)
+        {
+            services.AddSingleton(store);
+        }
+
         services.AddSingleton<ITokenStore>(Tokens);
         services.AddSingleton<IAppSettings>(app.Settings);
         services.AddSingleton<IPlatformInfo>(app.Platform);

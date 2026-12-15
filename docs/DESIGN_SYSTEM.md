@@ -80,7 +80,7 @@ Sound and vibration have switches in settings (2C). The flash is a solid colour 
 | Pick line row | SKU, name, `picked / to pick`, a badge. The whole row is the tap target |
 | Banner | Inline at the top of the screen: info, warning (sending, retry), error, success |
 | Toast | Brief confirmations only. Errors are banners, never toasts that vanish |
-| Retry banner | "No connection. Tap Retry; it won't double-count." with a **Retry** button |
+| Retry banner | Warning colours. "No connection. Tap Retry; it won't double-count." with a **Retry** button. On My pick lists, for an action Suki never answered: "Suki hasn't confirmed {the action}. Tap Retry; it won't double-count." with **Retry** and a quieter **Discard** (the banner's second action, a link button) |
 | Confirm sheet | For pack, unpack, unpick and logout. Names the thing it acts on |
 | Scan field | The hidden, always-focused `Entry` for wedge scanners, with a visible "Ready to scan" hint |
 | Empty state | One sentence on what belongs here, and the action that fills it |

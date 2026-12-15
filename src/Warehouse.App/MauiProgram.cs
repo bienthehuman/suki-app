@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Warehouse.App.Adapters;
 using Warehouse.App.Views;
 using Warehouse.Core;
+using Warehouse.Core.Actions;
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.Platform;
@@ -46,6 +47,9 @@ public static class MauiProgram
 #if ANDROID
         services.AddSingleton<IBarcodeSource, CameraBarcodeSource>();
 #endif
+
+        // Pending actions on disk, so a retry after the app is killed keeps its key (RELIABILITY.md).
+        services.AddSingleton<ILocalStore>(new SqliteLocalStore(Path.Combine(FileSystem.AppDataDirectory, "warehouse.db3")));
 
         services.AddWarehouseCore();
 

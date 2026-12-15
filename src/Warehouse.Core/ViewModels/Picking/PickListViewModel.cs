@@ -78,11 +78,19 @@ public sealed partial class PickListViewModel(
 
     /// <summary>Why the last pack or unpack didn't go through.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActionRetryMessage), nameof(ActionErrorMessage))]
     public partial string? ActionError { get; set; }
 
     /// <summary>"Retry" while a pack or unpack's key is kept after a dropped answer.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActionRetryMessage), nameof(ActionErrorMessage))]
     public partial string? RetryText { get; set; }
+
+    /// <summary>The retry banner (warning colours, DESIGN_SYSTEM.md › Components): the key is kept, Retry is safe.</summary>
+    public string? ActionRetryMessage => RetryText is null ? null : ActionError;
+
+    /// <summary>The error banner: a definite no, nothing to retry.</summary>
+    public string? ActionErrorMessage => RetryText is null ? ActionError : null;
 
     [ObservableProperty]
     public partial string? Notice { get; set; }
@@ -159,7 +167,7 @@ public sealed partial class PickListViewModel(
             return;
         }
 
-        await SendPackAsync(list.OrderId);
+        await SendPackAsync(list.OrderId, list.OrderNumber);
     }
 
     [RelayCommand]
@@ -179,18 +187,18 @@ public sealed partial class PickListViewModel(
             return;
         }
 
-        await SendUnpackAsync(list.OrderId);
+        await SendUnpackAsync(list.OrderId, list.OrderNumber);
     }
 
     /// <summary>Sends the pack or unpack whose answer was lost again, with the same key.</summary>
     [RelayCommand]
     private Task RetryAsync() => _retry?.Invoke() ?? Task.CompletedTask;
 
-    private Task SendPackAsync(int orderId) =>
-        SendAsync(() => lists.PackAsync(orderId), () => SendPackAsync(orderId), list => $"{list.OrderNumber} is packed.");
+    private Task SendPackAsync(int orderId, string order) =>
+        SendAsync(() => lists.PackAsync(orderId, $"packing {order}"), () => SendPackAsync(orderId, order), list => $"{list.OrderNumber} is packed.");
 
-    private Task SendUnpackAsync(int orderId) =>
-        SendAsync(() => lists.UnpackAsync(orderId), () => SendUnpackAsync(orderId), list => $"{list.OrderNumber} is back in picking.");
+    private Task SendUnpackAsync(int orderId, string order) =>
+        SendAsync(() => lists.UnpackAsync(orderId, $"unpacking {order}"), () => SendUnpackAsync(orderId, order), list => $"{list.OrderNumber} is back in picking.");
 
     private async Task SendAsync(Func<Task<ActionResult<PickList>>> send, Func<Task> retry, Func<PickList, string> done)
     {

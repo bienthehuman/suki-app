@@ -37,10 +37,14 @@ public sealed class RealSuki
         services.AddSingleton<INavigator>(Navigator);
         services.AddSingleton<IDialogs>(Dialogs);
         services.AddWarehouseCore();
+        services.AddHttpClient(SukiApi.ClientName).AddHttpMessageHandler(Drops.NewHandler);
         Services = services.BuildServiceProvider();
     }
 
     public IServiceProvider Services { get; }
+
+    /// <summary>Suki's test-only dropped answers (S3), for test 6.</summary>
+    public DropResponses Drops { get; } = new();
 
     public SukiClient Client => Get<SukiClient>();
 

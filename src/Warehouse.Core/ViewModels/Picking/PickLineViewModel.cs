@@ -99,11 +99,19 @@ public sealed partial class PickLineViewModel(
     public string ConfirmText => IsSending ? "Sending…" : "Confirm pick";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RetryMessage), nameof(ErrorMessage))]
     public partial string? Error { get; set; }
 
     /// <summary>"Retry" while an action's key is kept after a dropped answer; Retry sends it again.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RetryMessage), nameof(ErrorMessage))]
     public partial string? RetryText { get; set; }
+
+    /// <summary>The retry banner (warning colours, DESIGN_SYSTEM.md › Components): the key is kept, Retry is safe.</summary>
+    public string? RetryMessage => RetryText is null ? null : Error;
+
+    /// <summary>The error banner: a definite no, nothing to retry.</summary>
+    public string? ErrorMessage => RetryText is null ? Error : null;
 
     [ObservableProperty]
     public partial string? Notice { get; set; }
@@ -276,7 +284,8 @@ public sealed partial class PickLineViewModel(
 
         var barcode = Barcode!;
         var qty = Quantity;
-        await SendAsync(() => lists.PickAsync(ListId, line.Id, barcode, qty), ConfirmPickAsync, picked =>
+        var label = $"the pick of {qty} {line.Unit} of {line.Sku} for {List!.OrderNumber}";
+        await SendAsync(() => lists.PickAsync(ListId, line.Id, barcode, qty, label), ConfirmPickAsync, picked =>
         {
             var now = picked.Line(LineId);
             Notice = now is null ? null : $"Picked {now.QtyPicked} of {now.QtyToPick}";
@@ -380,7 +389,8 @@ public sealed partial class PickLineViewModel(
     private Task SendUnpickAsync()
     {
         var line = Line!;
-        return SendAsync(() => lists.UnpickAsync(ListId, line.Id), SendUnpickAsync, unpicked =>
+        var label = $"the unpick of {line.Sku} for {List!.OrderNumber}";
+        return SendAsync(() => lists.UnpickAsync(ListId, line.Id, label), SendUnpickAsync, unpicked =>
         {
             Notice = $"{line.Sku} unpicked: 0 of {line.QtyToPick}.";
             IsMatched = false;

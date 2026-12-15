@@ -18,7 +18,8 @@ public static class CoreServices
 {
     /// <summary>
     /// Core's services and ViewModels, on top of <see cref="SukiApi.AddSukiApi"/>. The host registers the
-    /// platform adapters: ITokenStore, IAppSettings, IPlatformInfo, INavigator, IDialogs, IScreenAwake, IBarcodeSource, IFeedback.
+    /// platform adapters: ITokenStore, IAppSettings, IPlatformInfo, INavigator, IDialogs, IScreenAwake, IBarcodeSource, IFeedback,
+    /// and ILocalStore (a SqliteLocalStore on the app's disk; without one, pending actions are kept in memory).
     /// A 401 keeps the screen and goes to login (<see cref="SessionResume"/>) unless the host registers its own ISessionExpiry.
     /// </summary>
     public static IServiceCollection AddWarehouseCore(this IServiceCollection services, Action<SukiApiOptions>? configureApi = null)
@@ -28,7 +29,8 @@ public static class CoreServices
         services.TryAddSingleton<ISessionExpiry, SessionResume>(); // before AddSukiApi's no-op default
         services.AddSukiApi(configureApi);
         services.AddSingleton<IAuthService, AuthService>();
-        services.TryAddSingleton<ILocalStore, InMemoryLocalStore>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ILocalStore, InMemoryLocalStore>(); // the app registers SqliteLocalStore
         services.AddSingleton<IdempotentAction>();
         services.AddSingleton<IPickListService, PickListService>();
         services.TryAddSingleton<IScreenAwake, NoScreenAwake>();

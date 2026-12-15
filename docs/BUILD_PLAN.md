@@ -59,7 +59,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 
 | Batch | Slices |
 |---|---|
-| 2A Reliability | **2A.1** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
+| 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
 | 2B Warehouse extras | **2B.1** Windows two-pane layout for packing stations. **2B.2** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3** Product cache and scan history. **2B.4** Cycle counts; **test 9** in the journey |
 | 2C Polish | Theme switch, accessibility labels and a TalkBack and Accessibility Insights pass, 200% text, background restore, Sentry with Suki's request ID (S2), sound and vibration settings |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
@@ -105,6 +105,9 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W18 | One warehouse per user; the app shows the user's warehouse in the header | FLOWS | Suki already scopes warehouse staff to one warehouse |
 | W19 | Manual entry is recorded on the server (Suki S4), not only in the local scan log | FLOWS | Otherwise supervisors can't see how often it happens, which the plan asks for |
 | W20 | Repo name `suki-app`, product name **Suki Warehouse**, public on GitHub | README | Pairs with `suki` |
+| W21 | The whole answer is read inside each attempt (`WholeAnswerHandler`, slice 2A.1) | RELIABILITY | Found building test 6: Kiota reads the body after the pipeline, so an answer cut off mid-body escaped unretried and unclassed. Suki's answers are small, so buffering costs nothing |
+| W22 | A `Retry-After` over 5 seconds goes straight to Retry instead of being waited out | RELIABILITY | Waiting would outlast the 30-second budget and lose Suki's message |
+| W23 | Unconfirmed actions are offered on My pick lists (Retry or Discard), one at a time, oldest first; older than 12 hours they're dropped, without a scan-log note until 2B.3 | RELIABILITY, FLOWS | One place to find them, whatever screen they came from, and never sent unasked. Reopening the exact line after a restart waits for 2C's background restore |
 
 ## Phase 0 baseline checklist
 
