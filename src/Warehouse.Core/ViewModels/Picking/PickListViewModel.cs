@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
@@ -12,12 +13,19 @@ namespace Warehouse.Core.ViewModels.Picking;
 /// <summary>
 /// The pick list screen (FLOWS.md › Picking, step 3): its lines with <c>picked / to pick</c>, fetched on
 /// every visit, with the display kept on while it is open. Tapping a line opens it, and so does scanning
-/// its barcode (step 4). Pack is slice 1.4.
+/// its barcode (step 4). When every line is picked, Pack (step 7), with Unpack as its correction.
 /// </summary>
 public sealed partial class PickListViewModel(
-    IPickListService lists, INavigator navigator, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback) : ObservableObject
+    IPickListService lists,
+    INavigator navigator,
+    IDialogs dialogs,
+    KeepAwake keepAwake,
+    IBarcodeSource scanner,
+    IFeedback feedback,
+    Workplace workplace) : ObservableObject
 {
     private IDisposable? _awake;
+    private Func<Task>? _retry;
 
     /// <summary>The page flashes the whole screen for each scan.</summary>
     public event EventHandler<ScanFlash>? Flashed;
@@ -40,7 +48,7 @@ public sealed partial class PickListViewModel(
     public ObservableCollection<PickLineRow> Lines { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(Progress), nameof(AllPicked), nameof(AllPickedText))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Progress), nameof(AllPicked), nameof(AllPickedText), nameof(CanPack), nameof(CanUnpack), nameof(IsPacked))]
     public partial PickList? List { get; set; }
 
     public string Title => List?.OrderNumber ?? "Pick list";
@@ -49,8 +57,35 @@ public sealed partial class PickListViewModel(
 
     public bool AllPicked => List?.AllPicked == true;
 
-    /// <summary>Pack arrives in slice 1.4; until then the screen says the picking is done.</summary>
-    public string? AllPickedText => AllPicked ? "Every line is picked." : null;
+    public bool IsPacked => List?.Packed == true;
+
+    /// <summary>The state of the whole list, above its lines.</summary>
+    public string? AllPickedText => IsPacked
+        ? "Packed. Shipping is done in the Suki web app."
+        : AllPicked ? "Every line is picked. Pack the order when it's boxed." : null;
+
+    /// <summary>The primary action once every line is picked (FLOWS.md › Picking, step 7).</summary>
+    public bool CanPack => List is { ReadyToPack: true } && !IsSending;
+
+    /// <summary>The correction for a pack, offered on this screen: a packed list leaves Mine.</summary>
+    public bool CanUnpack => IsPacked && !IsSending;
+
+    public string PackText => IsSending ? "Sending…" : "Pack order";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPack), nameof(CanUnpack), nameof(PackText))]
+    public partial bool IsSending { get; set; }
+
+    /// <summary>Why the last pack or unpack didn't go through.</summary>
+    [ObservableProperty]
+    public partial string? ActionError { get; set; }
+
+    /// <summary>"Retry" while a pack or unpack's key is kept after a dropped answer.</summary>
+    [ObservableProperty]
+    public partial string? RetryText { get; set; }
+
+    [ObservableProperty]
+    public partial string? Notice { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowSkeleton))]
@@ -86,6 +121,7 @@ public sealed partial class PickListViewModel(
     [RelayCommand]
     private async Task AppearAsync(CancellationToken cancellationToken)
     {
+        workplace.Visit(new Place(ListId));
         _awake ??= keepAwake.Hold();
         await LoadAsync(cancellationToken);
     }
@@ -104,6 +140,121 @@ public sealed partial class PickListViewModel(
     private Task BackToListsAsync() => navigator.GoToAsync(Routes.Lists);
 
     private Task OpenAsync(PickLine line) => navigator.GoToAsync(Routes.PickLine(ListId, line.Id));
+
+    /// <summary>Asks first, naming the order and what's in it, then packs it with its own key.</summary>
+    [RelayCommand]
+    private async Task PackAsync()
+    {
+        if (!CanPack || List is not { } list)
+        {
+            return;
+        }
+
+        if (!await dialogs.ConfirmAsync(
+            $"Pack order {list.OrderNumber}?",
+            $"{list.Lines.Count} {(list.Lines.Count == 1 ? "line" : "lines")}, {list.Units} {(list.Units == 1 ? "unit" : "units")}.",
+            "Pack",
+            "Not yet"))
+        {
+            return;
+        }
+
+        await SendPackAsync(list.OrderId);
+    }
+
+    [RelayCommand]
+    private async Task UnpackAsync()
+    {
+        if (!CanUnpack || List is not { } list)
+        {
+            return;
+        }
+
+        if (!await dialogs.ConfirmAsync(
+            $"Unpack order {list.OrderNumber}?",
+            "It goes back to picking, so its lines can be changed. Pack it again when it's right.",
+            "Unpack",
+            "Keep it packed"))
+        {
+            return;
+        }
+
+        await SendUnpackAsync(list.OrderId);
+    }
+
+    /// <summary>Sends the pack or unpack whose answer was lost again, with the same key.</summary>
+    [RelayCommand]
+    private Task RetryAsync() => _retry?.Invoke() ?? Task.CompletedTask;
+
+    private Task SendPackAsync(int orderId) =>
+        SendAsync(() => lists.PackAsync(orderId), () => SendPackAsync(orderId), list => $"{list.OrderNumber} is packed.");
+
+    private Task SendUnpackAsync(int orderId) =>
+        SendAsync(() => lists.UnpackAsync(orderId), () => SendUnpackAsync(orderId), list => $"{list.OrderNumber} is back in picking.");
+
+    private async Task SendAsync(Func<Task<ActionResult<PickList>>> send, Func<Task> retry, Func<PickList, string> done)
+    {
+        ActionError = null;
+        Notice = null;
+        RetryText = null;
+        _retry = null;
+        IsSending = true;
+        ActionResult<PickList> result;
+        try
+        {
+            result = await send();
+        }
+        finally
+        {
+            IsSending = false;
+        }
+
+        if (result.Succeeded)
+        {
+            Show(result.Value!);
+            Notice = done(result.Value!);
+            return;
+        }
+
+        var problem = result.Problem!;
+        switch (problem.Class)
+        {
+            case ErrorClass.Transient:
+                _retry = retry;
+                RetryText = "Retry";
+                ActionError = PickingText.NoConnection;
+                return;
+            case ErrorClass.Gone:
+                Gone = PickingText.Gone;
+                Lines.Clear();
+                List = null;
+                return;
+            case ErrorClass.Auth:
+                return; // SessionResume is taking the worker to login, and back here after.
+            case ErrorClass.Rejected when problem.Slug == "validation":
+                ActionError = problem.Problem.FieldErrors("lines") is [var first, ..] ? first : problem.UserMessage;
+                break;
+            default:
+                ActionError = problem.UserMessage;
+                break;
+        }
+
+        // A definite no means the list changed under us: show what's true now, keeping the message.
+        if (problem.Class == ErrorClass.Rejected)
+        {
+            await LoadAsync(CancellationToken.None);
+        }
+    }
+
+    private void Show(PickList list)
+    {
+        List = list;
+        Lines.Clear();
+        foreach (var line in list.Lines)
+        {
+            Lines.Add(new PickLineRow(line, OpenAsync));
+        }
+    }
 
     [RelayCommand]
     private async Task ScanAsync(CancellationToken cancellationToken)
@@ -167,13 +318,7 @@ public sealed partial class PickListViewModel(
         IsLoading = true;
         try
         {
-            var list = await lists.GetAsync(ListId, cancellationToken);
-            List = list;
-            Lines.Clear();
-            foreach (var line in list.Lines)
-            {
-                Lines.Add(new PickLineRow(line, OpenAsync));
-            }
+            Show(await lists.GetAsync(ListId, cancellationToken));
 
             Error = null;
             IsStale = false;

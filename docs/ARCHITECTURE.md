@@ -49,7 +49,7 @@ WarehouseApp.slnx
 | `IBarcodeSource` | The camera scanner page (`CameraBarcodeSource`), asking for the permission first. Windows has none (`NoBarcodeSource`, decision W13). The wedge (2B.2) and typed codes feed the ViewModels' `Receive` directly | Answers from a queue |
 | `INavigator` | Shell routes (`ShellNavigator`) | Records the routes |
 | `IDialogs` | The confirm sheet (a platform alert for now) | Answers as told, records the question |
-| `ISessionExpiry` | Back to `//login` on a 401 (`ShellNavigator`) | Counts the calls |
+| `ISessionExpiry` | None: Core's `SessionResume` keeps the screen (`Workplace`) and goes to `//login` through `INavigator`, which skips it if login is already showing | The real one, on the recording navigator |
 | `IPlatformInfo` | Device model (computer name on Windows), app version, the Debug default server | Fixed values |
 | `IFeedback` | Beep (Android's tone generator) and vibration (`DeviceFeedback`). The flash is the page's, from the ViewModel's `Flashed` event | Records the calls |
 | `IAppSettings` | `Preferences` (server address, last email, install ID) | In-memory |
@@ -88,7 +88,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 1. Login calls `POST /api/v1/auth/tokens` with `email`, `password` and `device_name`. The device name is the model (the computer name on Windows) plus the first 8 characters of a per-install ID, made on first launch and kept in `Preferences` (decision W10), e.g. `Pixel 8 (3f9a0c1e)`. Suki keeps one token per device name, so signing in again on a device replaces its token. Only `warehouse` users can mint tokens (Suki D10).
 2. The token goes to `SecureStorage`.
 3. `AuthHandler : DelegatingHandler` adds `Authorization: Bearer …` to every request.
-4. On 401 it clears the token and tells `ISessionExpiry`, which goes to the login page. From slice 1.4 it **keeps the current route and its parameters**, and after login the user returns to the same pick list and line.
+4. On 401 it clears the token and tells `ISessionExpiry`: Core's `SessionResume` **keeps the screen the worker was on** and goes to the login page. Signing in again as the same person rebuilds it, one push at a time (`//lists`, `pick?id=`, `line?id=&line=`), so each screen fetches its list afresh. Anyone else signing in starts at the lists. An action whose answer was a 401 keeps its key (the Auth class), so confirming it again after login can't count twice.
 5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user).
 
 On launch, a device still holding a token goes straight to `//lists`; otherwise it opens on login.
@@ -110,7 +110,7 @@ The pending action survives the app being killed. On the next launch the app off
 
 ## Screen state
 
-The current route (pick list id, line id) is saved on every navigation. When the app comes back from the background, or after a 401 and login, it restores that route and **refetches** the pick list. It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)).
+The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). The place is kept in memory: reopening it after the app is killed comes with the pending actions in SQLite (2A.1), and on return from the background (2C).
 
 ## Builds and releases
 

@@ -62,6 +62,24 @@ public sealed class PickListService(Func<SukiClient> client, IdempotentAction ac
             return PickList.From(unpicked?.Data ?? throw NoList("unpick"));
         }, cancellationToken);
 
+    public Task<ActionResult<PickList>> PackAsync(int orderId, CancellationToken cancellationToken = default) =>
+        actions.RunAsync($"pack:{orderId}", "", async (key, ct) =>
+        {
+            var packed = await client().Orders[orderId].Pack.PostAsync(
+                config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key), ct).ConfigureAwait(false);
+
+            return PickList.From(packed?.Data ?? throw NoList("pack"));
+        }, cancellationToken);
+
+    public Task<ActionResult<PickList>> UnpackAsync(int orderId, CancellationToken cancellationToken = default) =>
+        actions.RunAsync($"unpack:{orderId}", "", async (key, ct) =>
+        {
+            var unpacked = await client().Orders[orderId].Unpack.PostAsync(
+                config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key), ct).ConfigureAwait(false);
+
+            return PickList.From(unpacked?.Data ?? throw NoList("unpack"));
+        }, cancellationToken);
+
     private static ApiProblemException NoList(string answer) =>
         new(new ApiProblem(200, null, null, $"The {answer} answer had no pick list.", null, null), ErrorClass.Bug);
 }

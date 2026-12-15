@@ -10,6 +10,7 @@ namespace Warehouse.Core.Tests.Journey;
 /// The skeleton's journey: log in, use the token, log out, against a real Suki. Each test signs in at
 /// most once, because Suki allows 5 sign-ins a minute per email. Grows into the full pick in slice 1.4.
 /// </summary>
+[Collection(RealSuki.Collection)]
 public sealed class LoginJourneyTests
 {
     [JourneyFact]

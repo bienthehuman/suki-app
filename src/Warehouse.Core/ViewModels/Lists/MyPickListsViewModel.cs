@@ -17,9 +17,11 @@ public sealed partial class MyPickListsViewModel : ObservableObject
     private readonly IPickListService _lists;
     private readonly INavigator _navigator;
     private readonly IDialogs _dialogs;
+    private readonly Workplace _workplace;
 
-    public MyPickListsViewModel(IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs)
+    public MyPickListsViewModel(IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs, Workplace workplace)
     {
+        _workplace = workplace;
         _auth = auth;
         _lists = lists;
         _navigator = navigator;
@@ -66,6 +68,7 @@ public sealed partial class MyPickListsViewModel : ObservableObject
     [RelayCommand]
     private async Task AppearAsync(CancellationToken cancellationToken)
     {
+        _workplace.Visit(Place.Lists);
         if (User is null)
         {
             try
@@ -106,6 +109,7 @@ public sealed partial class MyPickListsViewModel : ObservableObject
         }
 
         await _auth.LogoutAsync(cancellationToken);
+        _workplace.Clear();
         User = null;
         await _navigator.GoToAsync(Routes.Login);
     }

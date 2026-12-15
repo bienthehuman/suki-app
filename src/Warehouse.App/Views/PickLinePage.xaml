@@ -23,6 +23,7 @@
                 <!-- A dropped answer keeps its key: Retry sends the same action, so it can't count twice. -->
                 <controls:Banner Kind="Error" Text="{Binding Error}" ActionText="{Binding RetryText}" ActionCommand="{Binding RetryCommand}" />
                 <controls:Banner Kind="Success" Text="{Binding Notice}" />
+            <controls:Banner Kind="Info" Text="{Binding PackedText}" />
 
                 <VerticalStackLayout Spacing="{StaticResource Gap}" IsVisible="{Binding ShowSkeleton}" SemanticProperties.Description="Loading the line">
                     <BoxView Style="{StaticResource Skeleton}" HeightRequest="120" />

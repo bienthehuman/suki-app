@@ -93,7 +93,6 @@ public sealed class StubSuki : HttpMessageHandler
         services.AddSingleton<IPlatformInfo>(app.Platform);
         services.AddSingleton<INavigator>(app.Navigator);
         services.AddSingleton<IDialogs>(app.Dialogs);
-        services.AddSingleton<ISessionExpiry>(app.Expiry);
         services.AddSingleton<IScreenAwake>(app.Screen);
         services.AddSingleton<IBarcodeSource>(app.Scanner);
         services.AddSingleton<IFeedback>(app.Feedback);
@@ -116,8 +115,6 @@ public sealed class StubSuki : HttpMessageHandler
         public RecordingNavigator Navigator { get; } = new();
 
         public ScriptedDialogs Dialogs { get; } = new();
-
-        public RecordingSessionExpiry Expiry { get; } = new();
 
         public RecordingScreenAwake Screen { get; } = new();
 

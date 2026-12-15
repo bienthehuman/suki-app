@@ -49,17 +49,6 @@ public sealed class ScriptedDialogs : IDialogs
     }
 }
 
-public sealed class RecordingSessionExpiry : ISessionExpiry
-{
-    public int Count { get; private set; }
-
-    public Task SessionExpiredAsync()
-    {
-        Count++;
-        return Task.CompletedTask;
-    }
-}
-
 /// <summary>Whether the display is being kept on, and every change.</summary>
 public sealed class RecordingScreenAwake : IScreenAwake
 {

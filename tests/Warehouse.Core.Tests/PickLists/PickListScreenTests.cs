@@ -105,7 +105,8 @@ public sealed class PickListScreenTests
         await screen.AppearCommand.ExecuteAsync(null);
 
         Assert.True(screen.AllPicked);
-        Assert.Equal("Every line is picked.", screen.AllPickedText);
+        Assert.Equal("Every line is picked. Pack the order when it's boxed.", screen.AllPickedText);
+        Assert.True(screen.CanPack);
     }
 
     [Theory]
