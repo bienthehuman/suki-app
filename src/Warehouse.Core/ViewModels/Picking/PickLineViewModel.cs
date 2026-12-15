@@ -34,6 +34,15 @@ public sealed partial class PickLineViewModel(
     /// </summary>
     public string? ScannedCode { get; set; }
 
+    /// <summary>
+    /// Set when this line is the detail pane beside its list (two panes): Next line opens the next line
+    /// there instead of on a screen of its own.
+    /// </summary>
+    public Func<int, Task>? OpenLine { get; set; }
+
+    /// <summary>Set with <see cref="OpenLine"/>: "Back to the list" closes the pane instead of going back a screen.</summary>
+    public Func<Task>? Close { get; set; }
+
     /// <summary>The page flashes the whole screen for each scan: Accent on a match, Danger on a wrong item.</summary>
     public event EventHandler<ScanFlash>? Flashed;
 
@@ -334,9 +343,13 @@ public sealed partial class PickLineViewModel(
     private Task RetryAsync() => _retry?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand]
-    private Task NextAsync() => List?.NextToPick(LineId) is { } next
-        ? navigator.GoToAsync(Routes.NextLine(ListId, next.Id))
-        : navigator.GoToAsync(Routes.Back);
+    private Task NextAsync() => (List?.NextToPick(LineId), OpenLine, Close) switch
+    {
+        ({ } next, { } open, _) => open(next.Id),
+        ({ } next, null, _) => navigator.GoToAsync(Routes.NextLine(ListId, next.Id)),
+        (null, _, { } close) => close(),
+        _ => navigator.GoToAsync(Routes.Back),
+    };
 
     [RelayCommand]
     private Task BackToListsAsync() => navigator.GoToAsync(Routes.Lists);

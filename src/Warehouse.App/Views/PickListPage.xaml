@@ -4,18 +4,20 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:Warehouse.App.Controls"
+    xmlns:views="clr-namespace:Warehouse.App.Views"
     xmlns:vm="clr-namespace:Warehouse.Core.ViewModels.Picking;assembly=Warehouse.Core"
     x:DataType="vm:PickListViewModel"
     Title="{Binding Title}">
 
-    <Grid>
+    <!-- One pane on a phone; on a window 900 wide or more, the list pane (360) and the line beside it (2B.1). -->
+    <Grid x:Name="Panes" ColumnDefinitions="*,0">
         <!-- Gone: the list was reassigned or cancelled. Say so, and offer the way back. -->
-        <VerticalStackLayout Padding="{StaticResource PageGutter}" Spacing="{StaticResource Gap}" IsVisible="{Binding IsGone}">
+        <VerticalStackLayout Grid.ColumnSpan="2" Padding="{StaticResource PageGutter}" Spacing="{StaticResource Gap}" IsVisible="{Binding IsGone}">
             <controls:Banner Kind="Error" Text="{Binding Gone}" />
             <Button Text="Back to my pick lists" Command="{Binding BackToListsCommand}" Style="{StaticResource PrimaryButton}" />
         </VerticalStackLayout>
 
-        <Grid RowDefinitions="*,Auto" IsVisible="{Binding ShowLines}">
+        <Grid x:Name="ListPane" RowDefinitions="*,Auto" IsVisible="{Binding ShowLines}">
             <RefreshView
                 Padding="{StaticResource PageGutter}"
                 IsRefreshing="{Binding IsRefreshing}"
@@ -82,6 +84,11 @@
                                     <DataTrigger TargetType="Border" Binding="{Binding Line.IsDone}" Value="True">
                                         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentSoftLight}, Dark={StaticResource AccentSoftDark}}" />
                                     </DataTrigger>
+                                    <!-- Open in the detail pane (two panes only). -->
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
+                                        <Setter Property="StrokeThickness" Value="2" />
+                                    </DataTrigger>
                                 </Border.Triggers>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Gap}" MinimumHeightRequest="{StaticResource TapTarget}">
                                     <VerticalStackLayout Spacing="2" VerticalOptions="Center">
@@ -118,7 +125,17 @@
             </Grid>
         </Grid>
 
+        <!-- The detail pane: the line open beside the list, or what to do. -->
+        <Grid Grid.Column="1" IsVisible="{Binding IsTwoPane}">
+            <VerticalStackLayout Padding="{StaticResource PageGutter}" IsVisible="{Binding ShowDetailHint}" VerticalOptions="Center">
+                <Label Text="Choose a line, or scan an item, to pick it here." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+            <ContentView IsVisible="{Binding Detail, Converter={StaticResource IsNotNull}}">
+                <views:PickLineView BindingContext="{Binding Detail}" />
+            </ContentView>
+        </Grid>
+
         <!-- The scan flash, over everything. -->
-        <controls:ScanFlashOverlay x:Name="Flash" />
+        <controls:ScanFlashOverlay x:Name="Flash" Grid.ColumnSpan="2" />
     </Grid>
 </ContentPage>

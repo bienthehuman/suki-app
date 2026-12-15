@@ -58,7 +58,7 @@ Sizes scale with the system font setting; layouts are tested at 200%.
 | Space between tap targets | At least 8 dp |
 | Screen gutter | 16 dp on phones, 24 on Windows |
 | Corner radius | 8 dp |
-| Windows two-pane | List pane 360 wide, detail fills the rest, from a window width of 900 |
+| Windows two-pane | List pane 360 wide on `Surface2`, detail fills the rest, from a window width of 900. The open line's row has a 2 dp `Accent` border; with none open, the detail pane says "Choose a line, or scan an item, to pick it here." The detail is the pick line form itself (`PickLineView`), so both sizes show the same thing |
 
 ## Scan feedback
 

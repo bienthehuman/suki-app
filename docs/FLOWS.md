@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Login | PoC | `//login` | Email, password (with show/hide), server address. Remembers the email and address |
 | My pick lists | PoC | `//lists` | Two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none&status=open`, so voided lists stay out), with a claim button on each row (decision W4). 25 a page, the next loaded near the end. **Sign out** in the toolbar. An action Suki never answered is offered here with **Retry** and **Discard** (2A.1) |
-| Pick list | PoC | `//lists/pick?id=` | Lines with SKU, name, `picked / to pick`; a picked line turns `AccentSoft`. Opened by tapping a list in Mine (Unassigned lists are claimed first). Pack when every line is done (1.4). On Windows, the detail pane beside the list (2B.1) |
+| Pick list | PoC | `//lists/pick?id=` | Lines with SKU, name, `picked / to pick`; a picked line turns `AccentSoft`. Opened by tapping a list in Mine (Unassigned lists are claimed first). Pack when every line is done (1.4). From 900 wide (a Windows station) two panes: the lines, 360 wide, and the open line beside them, in place of the pick line screen; a scan opens the matched line there, and **Next line** moves within the pane (2B.1) |
 | Pick line | PoC | `//lists/pick/line?id=&line=` | The line to pick: big SKU and quantity left, barcode (typed in 1.2, scanned from 1.3), stepper, Confirm pick, Unpick. A done line offers **Next line** (the next one still to pick, replacing this screen so Back returns to the list) or **Back to the list** |
 | Scanner | PoC | modal | Full-screen camera; returns the first code it reads |
 | Pack confirmation | PoC | sheet | "Pack order SO-2026-000123? 4 lines, 38 units." |
@@ -103,5 +103,5 @@ See [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data). In short: the pi
 | Gloves and poor light | 48 dp targets (56 for primary actions), high contrast, large quantity text ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) |
 | Sent to background mid-pick | Route saved on every navigation. On resume the screen on view fetches its list again (2A.2), so a cancel or a change made meanwhile shows at once; reopening the place after the process was ended in the background comes in 2C |
 | Killed mid-request | The pending action and its key are in SQLite; on the next launch My pick lists offers it in the retry banner (Retry or Discard), never sending it unasked (2A.1) |
-| Rotation and window resize | Phone is portrait-locked; Windows switches between one and two panes at 900 wide |
+| Rotation and window resize | Phone is portrait-locked; Windows switches between one and two panes at 900 wide. Narrowing to one pane closes the open line (the list stays); tapping a line opens its screen again |
 | Hardware back button | Goes back one screen; never leaves a pick mid-*Sending* without asking |
