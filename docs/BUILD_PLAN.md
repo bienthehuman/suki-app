@@ -53,7 +53,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | 1.3 Camera scanning ✓ | Compare the two libraries (spike notes in the PR), `IBarcodeSource` camera adapter, permission handling with a manual fallback, scan feedback | **Test 3**: wrong barcode gives red feedback and no API call. Permission denied offers manual entry. Scan speed on a real phone is still to be checked by hand |
 | 1.4 Pack and resume ✓ | Pack and unpack with confirm, saving the route, 401 → login → resume | **Tests 4 and 5**. The journey test runs login → claim → pick every line → pack, and checks `packed` as a sales manager. Test 2 folded into it (Suki's sign-in limit); it ends by unpacking and unpicking, so it can run again on the same data |
 
-**Gate 1 (PoC):** tests 1–5 green, the journey in CI, tag `v0.5.0`.
+**Gate 1 (PoC) ✓:** tests 1–5 green, the journey in CI, tag `v0.5.0`. [Released](https://github.com/bienthehuman/suki-app/releases/tag/v0.5.0) 2026-12-15 from `main` at 1.4's merge, every CI job green there (the journey ran its 4 tests, none skipped), the APK signed with the release key (checked with `apksigner`). Not checked by hand yet: scan speed on a real phone (1.3), and the TalkBack and Accessibility Insights pass the shell checklist asks for at each gate; a fault found there ships as `v0.5.1`.
 
 ## Phase 2: v1 (portfolio-ready)
 
@@ -131,7 +131,7 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 - [x] Local dev: one command to point the app at a local Suki (`make up` there) or a codespace, documented — 0.5. Debug builds fill in the local address; [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) covers phones and Codespaces
 
 **Delivery**
-- [x] Signed release builds from the skeleton, a GitHub Release per gate tag (ADR 0007) — 0.4. First one: `v0.1.0`
+- [x] Signed release builds from the skeleton, a GitHub Release per gate tag (ADR 0007) — 0.4. Released: `v0.1.0`, `v0.5.0`
 - [x] Docs index, ADRs, conventions, this build plan with its backlog — 0.1
 
 ## Portfolio-ready checklist
