@@ -22,6 +22,12 @@ public partial class MyPickListsPage : ContentPage
         await _viewModel.AppearCommand.ExecuteAsync(null);
     }
 
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _viewModel.DisappearCommand.Execute(null);
+    }
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MyPickListsViewModel.Current))

@@ -7,18 +7,19 @@ using Warehouse.Core.ViewModels.Picking;
 namespace Warehouse.Core.Tests.Journey;
 
 /// <summary>
-/// The pick journey against a real Suki, through the app's ViewModels (tests 2, 4, 5 and 6): log in, take a
+/// The pick journey against a real Suki, through the app's ViewModels (tests 2, 4, 5, 6 and 7): log in, take a
 /// list, pick every line, the first one's answer dropped and retried with the same key (test 6) and then
 /// checked in the web app as a sales manager (test 2), the session
 /// ending part-way and login bringing the worker back (test 5), then pack and see <c>packed</c> in the web
-/// app (test 4). Then unpack and unpick, so the demo data is as it was. One test, because Suki allows 5
-/// sign-ins a minute per email: this signs in twice and the login journeys twice.
+/// app (test 4). Then unpack and unpick, and start again until a sales manager cancels the order in the web
+/// app (test 7). A cancel can't be undone, so each run uses up one demo list; the next run finds another.
+/// One test, because Suki allows 5 sign-ins a minute per email: this signs in twice and the login journeys twice.
 /// </summary>
 [Collection(RealSuki.Collection)]
 public sealed class PickJourneyTests
 {
     [JourneyFact]
-    public async Task T2_T4_T5_T6_pick_every_line_retry_a_dropped_answer_resume_after_a_401_pack_and_the_web_app_shows_each_step()
+    public async Task T2_T4_T5_T6_T7_pick_every_line_retry_a_dropped_answer_resume_after_a_401_pack_cancel_and_the_web_app_shows_each_step()
     {
         var suki = new RealSuki();
         await SignInAsync(suki);
@@ -103,7 +104,35 @@ public sealed class PickJourneyTests
         Assert.Equal("picking", after.GetProperty("order_status").GetString());
         Assert.All(after.GetProperty("lines").EnumerateArray(), l => Assert.Equal(0, l.GetProperty("qty_picked").GetInt32()));
 
+        await CancelMidPickAsync(suki, lists, web, listId, list.List!.OrderId, lineIds[0]);
+
         await lists.SignOutCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>
+    /// T7: the worker has the next item scanned when a sales manager cancels the order in the web app. Confirm
+    /// pick gets 409 from Suki; the app says the order was cancelled, sends nothing more, and Back to my pick
+    /// lists shows the lists without it.
+    /// </summary>
+    private static async Task CancelMidPickAsync(RealSuki suki, MyPickListsViewModel lists, WebSession web, int listId, int orderId, int lineId)
+    {
+        var line = await OpenLineAsync(suki, listId, lineId);
+        line.Barcode = line.Line!.Barcode;
+        line.CheckBarcodeCommand.Execute(null);
+        Assert.True(line.CanConfirm);
+
+        await web.CancelOrderAsync(orderId, "Customer called to cancel (warehouse journey, test 7)");
+        await line.ConfirmPickCommand.ExecuteAsync(null);
+
+        Assert.Equal(PickingText.Cancelled, line.Gone);
+        Assert.Null(line.Error);
+        Assert.False(line.ShowPickForm);
+        Assert.Equal("cancelled", (await web.PickListAsync(listId)).GetProperty("order_status").GetString());
+
+        await line.BackToListsCommand.ExecuteAsync(null);
+        Assert.Equal(Routes.Lists, suki.Navigator.Routes[^1]);
+        await lists.AppearCommand.ExecuteAsync(null);
+        Assert.DoesNotContain(lists.Mine.Items, r => r.List.Id == listId);
     }
 
     /// <summary>

@@ -35,6 +35,7 @@ public static class CoreServices
         services.AddSingleton<IPickListService, PickListService>();
         services.TryAddSingleton<IScreenAwake, NoScreenAwake>();
         services.AddSingleton<KeepAwake>();
+        services.AddSingleton<AppLifecycle>();
         services.TryAddSingleton<IBarcodeSource, NoBarcodeSource>();
         services.TryAddSingleton<IFeedback, NoFeedback>();
         services.AddTransient<LoginViewModel>();

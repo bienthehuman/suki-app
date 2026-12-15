@@ -95,7 +95,7 @@ Every screen has all of these, and the style-guide page shows each one.
 | Empty | "No pick lists assigned to you. Claim one from Unassigned." |
 | Error | Error banner with the server's detail and, for the Bug class, the error ID |
 | Offline | Retry banner; the last good data stays visible but marked *not current* |
-| Gone | "This list was reassigned or cancelled." and a button back to my pick lists |
+| Gone | "This list was reassigned or cancelled." and a button back to my pick lists. When the fetched list shows the order cancelled: "This order was cancelled. There's nothing more to pick or pack on it." |
 | Signed out | Login, with a note that work resumes where it left off |
 | Destructive confirm | Confirm sheet |
 

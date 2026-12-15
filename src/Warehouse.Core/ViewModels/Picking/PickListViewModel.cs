@@ -22,7 +22,8 @@ public sealed partial class PickListViewModel(
     KeepAwake keepAwake,
     IBarcodeSource scanner,
     IFeedback feedback,
-    Workplace workplace) : ObservableObject
+    Workplace workplace,
+    AppLifecycle lifecycle) : ObservableObject
 {
     private IDisposable? _awake;
     private Func<Task>? _retry;
@@ -131,6 +132,8 @@ public sealed partial class PickListViewModel(
     {
         workplace.Visit(new Place(ListId));
         _awake ??= keepAwake.Hold();
+        lifecycle.Resumed -= OnResumed;
+        lifecycle.Resumed += OnResumed;
         await LoadAsync(cancellationToken);
     }
 
@@ -139,6 +142,16 @@ public sealed partial class PickListViewModel(
     {
         _awake?.Dispose();
         _awake = null;
+        lifecycle.Resumed -= OnResumed;
+    }
+
+    /// <summary>Back from the background: what's true now, unless an action is on its way.</summary>
+    private async void OnResumed(object? sender, EventArgs e)
+    {
+        if (!IsSending && !IsLoading)
+        {
+            await LoadAsync(CancellationToken.None);
+        }
     }
 
     [RelayCommand]
@@ -247,10 +260,15 @@ public sealed partial class PickListViewModel(
                 break;
         }
 
-        // A definite no means the list changed under us: show what's true now, keeping the message.
+        // A definite no means the list changed under us: show what's true now, keeping the message. A
+        // cancelled order says so itself (test 7), in place of Suki's "can't change".
         if (problem.Class == ErrorClass.Rejected)
         {
             await LoadAsync(CancellationToken.None);
+            if (IsGone)
+            {
+                ActionError = null;
+            }
         }
     }
 
@@ -326,11 +344,12 @@ public sealed partial class PickListViewModel(
         IsLoading = true;
         try
         {
-            Show(await lists.GetAsync(ListId, cancellationToken));
+            var list = await lists.GetAsync(ListId, cancellationToken);
+            Show(list);
 
             Error = null;
             IsStale = false;
-            Gone = null;
+            Gone = list.Cancelled ? PickingText.Cancelled : null;
         }
         catch (ApiProblemException e) when (e.Class == ErrorClass.Gone)
         {
@@ -377,6 +396,9 @@ public static class PickingText
 {
     /// <summary>DESIGN_SYSTEM.md › UX states › Gone.</summary>
     public const string Gone = "This list was reassigned or cancelled.";
+
+    /// <summary>The order was cancelled mid-pick (FLOWS.md › Who can do what, test 7).</summary>
+    public const string Cancelled = "This order was cancelled. There's nothing more to pick or pack on it.";
 
     /// <summary>DESIGN_SYSTEM.md › Components › Retry banner.</summary>
     public const string NoConnection = "No connection. Tap Retry; it won't double-count.";

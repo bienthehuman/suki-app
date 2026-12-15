@@ -3,9 +3,9 @@ namespace Warehouse.Core.Tests.Support;
 /// <summary>Bodies shaped like Suki's PickListResource and its cursor pages.</summary>
 public static class SukiJson
 {
-    public static string List(int id, string order, int? assignedTo = null, string? assignee = null, int lines = 2, int qty = 3, int picked = 0, string orderStatus = "approved") =>
+    public static string List(int id, string order, int? assignedTo = null, string? assignee = null, int lines = 2, int qty = 3, int picked = 0, string orderStatus = "approved", string status = "open") =>
         $$"""
-        {"id":{{id}},"order_id":{{id + 100}},"order_number":"{{order}}","order_status":"{{orderStatus}}","warehouse_id":1,"status":"open",
+        {"id":{{id}},"order_id":{{id + 100}},"order_number":"{{order}}","order_status":"{{orderStatus}}","warehouse_id":1,"status":"{{status}}",
          "assigned_to":{{(assignedTo is null ? "null" : assignedTo)}},"assignee_name":{{(assignee is null ? "null" : $"\"{assignee}\"")}},
          "lines":[{{string.Join(",", Enumerable.Range(1, lines).Select(l =>
             $$"""{"id":{{(id * 10) + l}},"product_id":{{l}},"sku":"SKU-{{l}}","name":"Item {{l}}","barcode":"490000000{{l}}","unit":"pc","qty_to_pick":{{qty}},"qty_picked":{{(l == 1 ? picked : 0)}}}"""))}}]}
