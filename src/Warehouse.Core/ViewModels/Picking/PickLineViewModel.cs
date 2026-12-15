@@ -5,15 +5,17 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.ViewModels.Picking;
 
 /// <summary>
 /// The pick line screen (FLOWS.md › Picking, steps 5 and 6): check the barcode, set the quantity, Confirm
 /// pick. The app checks the code first so a wrong item costs no request, but the line counts as picked
-/// only when Suki says so. Unpick is the correction. The barcode is typed here; the camera is slice 1.3.
+/// only when Suki says so. Unpick is the correction. The barcode is scanned with the camera, or typed.
 /// </summary>
-public sealed partial class PickLineViewModel(IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake)
+public sealed partial class PickLineViewModel(
+    IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback)
     : ObservableObject
 {
     private IDisposable? _awake;
@@ -24,6 +26,29 @@ public sealed partial class PickLineViewModel(IPickListService lists, INavigator
 
     /// <summary>From the route: <c>line?line=</c>.</summary>
     public int LineId { get; set; }
+
+    /// <summary>
+    /// From the route, when a scan on the list screen opened this line: <c>line?code=</c>. It already
+    /// matched there, with its feedback, so the line opens ready to confirm.
+    /// </summary>
+    public string? ScannedCode { get; set; }
+
+    /// <summary>The page flashes the whole screen for each scan: Accent on a match, Danger on a wrong item.</summary>
+    public event EventHandler<ScanFlash>? Flashed;
+
+    /// <summary>The camera button: only where there is a camera (not on a Windows station, decision W13).</summary>
+    public bool CanScan => scanner.IsAvailable;
+
+    /// <summary>Why the camera can't be used, e.g. the permission was denied. Typing the code still works.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CameraActionText))]
+    public partial string? CameraProblem { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CameraActionText))]
+    public partial bool CameraDenied { get; set; }
+
+    public string? CameraActionText => CameraDenied ? "Open settings" : null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Line), nameof(Title), nameof(NextText), nameof(ShowPickForm), nameof(ShowDone), nameof(DoneText), nameof(LeftCaption))]
@@ -130,28 +155,81 @@ public sealed partial class PickLineViewModel(IPickListService lists, INavigator
         _awake = null;
     }
 
-    /// <summary>
-    /// The quick check (FLOWS.md › Picking, step 5): a match sets the quantity to what is left (decision W5);
-    /// a wrong item says so and sends nothing.
-    /// </summary>
+    /// <summary>The worker typed the code (manual entry, FLOWS.md › Scanning sources).</summary>
     [RelayCommand]
     private void CheckBarcode()
     {
-        Notice = null;
-        if (Line is not { } line)
-        {
-            return;
-        }
-
         if (string.IsNullOrWhiteSpace(Barcode))
         {
-            Fail("Enter the barcode on the label.");
+            Notice = null;
+            IsMatched = false;
+            ScanFailed = true;
+            ScanMessage = "Enter the barcode on the label.";
             return;
         }
 
-        if (!line.Matches(Barcode))
+        Receive(new Scan(Barcode, ScanSource.Manual));
+    }
+
+    /// <summary>Opens the camera scanner and checks the first code it reads.</summary>
+    [RelayCommand]
+    private async Task ScanAsync(CancellationToken cancellationToken)
+    {
+        if (!CanScan || IsSending)
         {
-            Fail($"Wrong item: that barcode isn't {line.Sku}.");
+            return;
+        }
+
+        CameraProblem = null;
+        CameraDenied = false;
+        var result = await scanner.ScanAsync(cancellationToken);
+        switch (result.Status)
+        {
+            case ScanStatus.Scanned:
+                Receive(new Scan(result.Code!, ScanSource.Camera));
+                break;
+            case ScanStatus.PermissionDenied:
+                CameraDenied = true;
+                CameraProblem = "Suki Warehouse needs the camera to scan barcodes. Allow it in Settings, or type the barcode below.";
+                break;
+            case ScanStatus.Unavailable:
+                CameraProblem = "The camera couldn't start. Type the barcode below.";
+                break;
+            case ScanStatus.Cancelled:
+            default:
+                break;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenCameraSettings() => scanner.OpenAppSettings();
+
+    /// <summary>
+    /// A code from any source (FLOWS.md › Picking, step 5). A match sets the quantity to what is left
+    /// (decision W5); a wrong item says so, with red feedback, and sends nothing (test 3).
+    /// </summary>
+    public void Receive(Scan scan) => Check(scan.Code, withFeedback: true);
+
+    private void Check(string code, bool withFeedback)
+    {
+        Notice = null;
+        if (Line is not { } line || line.IsDone)
+        {
+            return;
+        }
+
+        Barcode = code.Trim();
+        if (!line.Matches(code))
+        {
+            IsMatched = false;
+            ScanFailed = true;
+            ScanMessage = $"Wrong item: that barcode isn't {line.Sku}.";
+            if (withFeedback)
+            {
+                feedback.Wrong();
+                Flashed?.Invoke(this, ScanFlash.Wrong);
+            }
+
             return;
         }
 
@@ -159,12 +237,10 @@ public sealed partial class PickLineViewModel(IPickListService lists, INavigator
         ScanFailed = false;
         ScanMessage = $"{line.Sku} ✓";
         Quantity = line.Left;
-
-        void Fail(string message)
+        if (withFeedback)
         {
-            IsMatched = false;
-            ScanFailed = true;
-            ScanMessage = message;
+            feedback.Match();
+            Flashed?.Invoke(this, ScanFlash.Match);
         }
     }
 
@@ -273,6 +349,11 @@ public sealed partial class PickLineViewModel(IPickListService lists, INavigator
             if (Line is null)
             {
                 Gone = "This line is no longer on the list.";
+            }
+            else if (ScannedCode is { } code)
+            {
+                ScannedCode = null; // once: a later visit starts from the line as Suki has it
+                Check(code, withFeedback: false);
             }
         }
         catch (ApiProblemException e) when (e.Class == ErrorClass.Transient)

@@ -8,133 +8,148 @@
     x:DataType="vm:PickLineViewModel"
     Title="{Binding Title}">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="{StaticResource PageGutter}" Spacing="{StaticResource Gap}">
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Padding="{StaticResource PageGutter}" Spacing="{StaticResource Gap}">
 
-            <!-- Gone: the list was reassigned or cancelled. -->
-            <controls:Banner Kind="Error" Text="{Binding Gone}" />
-            <Button
-                Text="Back to my pick lists"
-                Command="{Binding BackToListsCommand}"
-                Style="{StaticResource PrimaryButton}"
-                IsVisible="{Binding IsGone}" />
+                <!-- Gone: the list was reassigned or cancelled. -->
+                <controls:Banner Kind="Error" Text="{Binding Gone}" />
+                <Button
+                    Text="Back to my pick lists"
+                    Command="{Binding BackToListsCommand}"
+                    Style="{StaticResource PrimaryButton}"
+                    IsVisible="{Binding IsGone}" />
 
-            <!-- A dropped answer keeps its key: Retry sends the same action, so it can't count twice. -->
-            <controls:Banner Kind="Error" Text="{Binding Error}" ActionText="{Binding RetryText}" ActionCommand="{Binding RetryCommand}" />
-            <controls:Banner Kind="Success" Text="{Binding Notice}" />
+                <!-- A dropped answer keeps its key: Retry sends the same action, so it can't count twice. -->
+                <controls:Banner Kind="Error" Text="{Binding Error}" ActionText="{Binding RetryText}" ActionCommand="{Binding RetryCommand}" />
+                <controls:Banner Kind="Success" Text="{Binding Notice}" />
 
-            <VerticalStackLayout Spacing="{StaticResource Gap}" IsVisible="{Binding ShowSkeleton}" SemanticProperties.Description="Loading the line">
-                <BoxView Style="{StaticResource Skeleton}" HeightRequest="120" />
-                <BoxView Style="{StaticResource Skeleton}" HeightRequest="56" />
-            </VerticalStackLayout>
-
-            <!-- What to take from the shelf: big SKU and quantity left, readable at arm's length. -->
-            <Border Style="{StaticResource Card}" IsVisible="{Binding Line, Converter={StaticResource IsNotNull}}">
-                <Border.Triggers>
-                    <DataTrigger TargetType="Border" Binding="{Binding ShowDone}" Value="True">
-                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentSoftLight}, Dark={StaticResource AccentSoftDark}}" />
-                    </DataTrigger>
-                </Border.Triggers>
-                <VerticalStackLayout Spacing="4">
-                    <Label Text="{Binding Line.Sku}" Style="{StaticResource Code}" SemanticProperties.HeadingLevel="Level1" />
-                    <Label Text="{Binding Line.Name}" />
-                    <Label Text="{Binding Line.Left}" Style="{StaticResource Quantity}" Margin="0,8,0,0" />
-                    <Label Text="{Binding LeftCaption}" Style="{StaticResource Muted}" />
-                    <Label Text="{Binding DoneText}" Style="{StaticResource Title}" IsVisible="{Binding ShowDone}" Margin="0,8,0,0" />
+                <VerticalStackLayout Spacing="{StaticResource Gap}" IsVisible="{Binding ShowSkeleton}" SemanticProperties.Description="Loading the line">
+                    <BoxView Style="{StaticResource Skeleton}" HeightRequest="120" />
+                    <BoxView Style="{StaticResource Skeleton}" HeightRequest="56" />
                 </VerticalStackLayout>
-            </Border>
 
-            <!-- Done: on to the next line still to pick, or back to the list. -->
-            <Button
-                Text="{Binding NextText}"
-                Command="{Binding NextCommand}"
-                Style="{StaticResource PrimaryButton}"
-                IsVisible="{Binding ShowDone}" />
+                <!-- What to take from the shelf: big SKU and quantity left, readable at arm's length. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding Line, Converter={StaticResource IsNotNull}}">
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding ShowDone}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentSoftLight}, Dark={StaticResource AccentSoftDark}}" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="{Binding Line.Sku}" Style="{StaticResource Code}" SemanticProperties.HeadingLevel="Level1" />
+                        <Label Text="{Binding Line.Name}" />
+                        <Label Text="{Binding Line.Left}" Style="{StaticResource Quantity}" Margin="0,8,0,0" />
+                        <Label Text="{Binding LeftCaption}" Style="{StaticResource Muted}" />
+                        <Label Text="{Binding DoneText}" Style="{StaticResource Title}" IsVisible="{Binding ShowDone}" Margin="0,8,0,0" />
+                    </VerticalStackLayout>
+                </Border>
 
-            <!-- Pick: check the barcode, set the quantity, Confirm pick. The camera arrives in 1.3. -->
-            <VerticalStackLayout Spacing="{StaticResource Gap}" IsVisible="{Binding ShowPickForm}">
-                <Label Text="Barcode" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Gap}">
-                    <Border Style="{StaticResource Field}">
-                        <Entry
-                            Text="{Binding Barcode}"
-                            Placeholder="Type the code on the label"
-                            Keyboard="Text"
-                            IsSpellCheckEnabled="False"
-                            IsTextPredictionEnabled="False"
-                            ReturnType="Done"
-                            ReturnCommand="{Binding CheckBarcodeCommand}"
-                            SemanticProperties.Description="Barcode" />
-                    </Border>
-                    <Button Grid.Column="1" Text="Check" Command="{Binding CheckBarcodeCommand}" SemanticProperties.Description="Check the barcode" />
-                </Grid>
-                <Label Text="{Binding ScanWrong}" Style="{StaticResource FieldError}" IsVisible="{Binding ScanWrong, Converter={StaticResource IsNotNull}}" />
-                <controls:Banner Kind="Success" Text="{Binding ScanMatch}" />
+                <!-- Done: on to the next line still to pick, or back to the list. -->
+                <Button
+                    Text="{Binding NextText}"
+                    Command="{Binding NextCommand}"
+                    Style="{StaticResource PrimaryButton}"
+                    IsVisible="{Binding ShowDone}" />
 
-                <Label Text="Quantity" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Gap}">
+                <!-- Pick: scan or type the barcode, set the quantity, Confirm pick. -->
+                <VerticalStackLayout Spacing="{StaticResource Gap}" IsVisible="{Binding ShowPickForm}">
                     <Button
-                        Text="−"
-                        Command="{Binding DecreaseCommand}"
-                        IsEnabled="{Binding CanDecrease}"
-                        WidthRequest="{StaticResource PrimaryTapTarget}"
+                        Text="Scan barcode"
+                        Command="{Binding ScanCommand}"
+                        IsVisible="{Binding CanScan}"
                         HeightRequest="{StaticResource PrimaryTapTarget}"
-                        SemanticProperties.Description="One fewer" />
-                    <Border Grid.Column="1" Style="{StaticResource Field}">
-                        <Entry
-                            Text="{Binding Quantity}"
-                            Keyboard="Numeric"
-                            HorizontalTextAlignment="Center"
-                            MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
-                            SemanticProperties.Description="{Binding QuantityDescription}" />
-                    </Border>
-                    <Button
-                        Grid.Column="2"
-                        Text="+"
-                        Command="{Binding IncreaseCommand}"
-                        IsEnabled="{Binding CanIncrease}"
-                        WidthRequest="{StaticResource PrimaryTapTarget}"
-                        HeightRequest="{StaticResource PrimaryTapTarget}"
-                        SemanticProperties.Description="One more" />
-                </Grid>
+                        Margin="0,8,0,0"
+                        SemanticProperties.Description="Scan the barcode with the camera" />
+                    <!-- No camera permission: why it's needed, the way to settings, and typing as the fallback. -->
+                    <controls:Banner Kind="Warning" Text="{Binding CameraProblem}" ActionText="{Binding CameraActionText}" ActionCommand="{Binding OpenCameraSettingsCommand}" />
 
-                <!-- The primary action, with the Sending… state that keeps its size. -->
-                <Grid Margin="0,16,0,0">
-                    <Button
-                        Text="{Binding ConfirmText}"
-                        Command="{Binding ConfirmPickCommand}"
-                        IsEnabled="{Binding CanConfirm}"
-                        Style="{StaticResource PrimaryButton}"
-                        SemanticProperties.Description="{Binding ConfirmText}" />
-                    <HorizontalStackLayout
-                        HorizontalOptions="Center"
-                        Spacing="{StaticResource Gap}"
-                        InputTransparent="True"
-                        IsVisible="{Binding IsSending}"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}">
-                        <ActivityIndicator
-                            IsRunning="True"
-                            HeightRequest="24"
-                            WidthRequest="24"
-                            Color="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
-                        <Label
-                            Text="Sending…"
-                            VerticalOptions="Center"
-                            FontFamily="AtkinsonSemiBold"
-                            TextColor="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
-                    </HorizontalStackLayout>
-                </Grid>
-                <Label Text="Check the barcode to enable Confirm pick." Style="{StaticResource Hint}" />
+                    <Label Text="Barcode" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Gap}">
+                        <Border Style="{StaticResource Field}">
+                            <Entry
+                                Text="{Binding Barcode}"
+                                Placeholder="Type the code on the label"
+                                Keyboard="Text"
+                                IsSpellCheckEnabled="False"
+                                IsTextPredictionEnabled="False"
+                                ReturnType="Done"
+                                ReturnCommand="{Binding CheckBarcodeCommand}"
+                                SemanticProperties.Description="Barcode" />
+                        </Border>
+                        <Button Grid.Column="1" Text="Check" Command="{Binding CheckBarcodeCommand}" SemanticProperties.Description="Check the barcode" />
+                    </Grid>
+                    <Label Text="{Binding ScanWrong}" Style="{StaticResource FieldError}" IsVisible="{Binding ScanWrong, Converter={StaticResource IsNotNull}}" />
+                    <controls:Banner Kind="Success" Text="{Binding ScanMatch}" />
+
+                    <Label Text="Quantity" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Gap}">
+                        <Button
+                            Text="−"
+                            Command="{Binding DecreaseCommand}"
+                            IsEnabled="{Binding CanDecrease}"
+                            WidthRequest="{StaticResource PrimaryTapTarget}"
+                            HeightRequest="{StaticResource PrimaryTapTarget}"
+                            SemanticProperties.Description="One fewer" />
+                        <Border Grid.Column="1" Style="{StaticResource Field}">
+                            <Entry
+                                Text="{Binding Quantity}"
+                                Keyboard="Numeric"
+                                HorizontalTextAlignment="Center"
+                                MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
+                                SemanticProperties.Description="{Binding QuantityDescription}" />
+                        </Border>
+                        <Button
+                            Grid.Column="2"
+                            Text="+"
+                            Command="{Binding IncreaseCommand}"
+                            IsEnabled="{Binding CanIncrease}"
+                            WidthRequest="{StaticResource PrimaryTapTarget}"
+                            HeightRequest="{StaticResource PrimaryTapTarget}"
+                            SemanticProperties.Description="One more" />
+                    </Grid>
+
+                    <!-- The primary action, with the Sending… state that keeps its size. -->
+                    <Grid Margin="0,16,0,0">
+                        <Button
+                            Text="{Binding ConfirmText}"
+                            Command="{Binding ConfirmPickCommand}"
+                            IsEnabled="{Binding CanConfirm}"
+                            Style="{StaticResource PrimaryButton}"
+                            SemanticProperties.Description="{Binding ConfirmText}" />
+                        <HorizontalStackLayout
+                            HorizontalOptions="Center"
+                            Spacing="{StaticResource Gap}"
+                            InputTransparent="True"
+                            IsVisible="{Binding IsSending}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}">
+                            <ActivityIndicator
+                                IsRunning="True"
+                                HeightRequest="24"
+                                WidthRequest="24"
+                                Color="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+                            <Label
+                                Text="Sending…"
+                                VerticalOptions="Center"
+                                FontFamily="AtkinsonSemiBold"
+                                TextColor="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
+                        </HorizontalStackLayout>
+                    </Grid>
+                    <Label Text="Scan or check the barcode to enable Confirm pick." Style="{StaticResource Hint}" />
+                </VerticalStackLayout>
+
+                <!-- The correction for a pick. Asks first. -->
+                <Button
+                    Text="Unpick this line"
+                    Command="{Binding UnpickCommand}"
+                    IsVisible="{Binding CanUnpick}"
+                    Style="{StaticResource LinkButton}"
+                    HorizontalOptions="Start"
+                    SemanticProperties.Description="Unpick this line" />
             </VerticalStackLayout>
+        </ScrollView>
 
-            <!-- The correction for a pick. Asks first. -->
-            <Button
-                Text="Unpick this line"
-                Command="{Binding UnpickCommand}"
-                IsVisible="{Binding CanUnpick}"
-                Style="{StaticResource LinkButton}"
-                HorizontalOptions="Start"
-                SemanticProperties.Description="Unpick this line" />
-        </VerticalStackLayout>
-    </ScrollView>
+        <!-- The scan flash, over everything. -->
+        <controls:ScanFlashOverlay x:Name="Flash" />
+    </Grid>
 </ContentPage>

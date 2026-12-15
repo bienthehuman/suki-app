@@ -5,16 +5,34 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.ViewModels.Picking;
 
 /// <summary>
 /// The pick list screen (FLOWS.md › Picking, step 3): its lines with <c>picked / to pick</c>, fetched on
-/// every visit, with the display kept on while it is open. Tapping a line opens it. Pack is slice 1.4.
+/// every visit, with the display kept on while it is open. Tapping a line opens it, and so does scanning
+/// its barcode (step 4). Pack is slice 1.4.
 /// </summary>
-public sealed partial class PickListViewModel(IPickListService lists, INavigator navigator, KeepAwake keepAwake) : ObservableObject
+public sealed partial class PickListViewModel(
+    IPickListService lists, INavigator navigator, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback) : ObservableObject
 {
     private IDisposable? _awake;
+
+    /// <summary>The page flashes the whole screen for each scan.</summary>
+    public event EventHandler<ScanFlash>? Flashed;
+
+    public bool CanScan => scanner.IsAvailable;
+
+    /// <summary>What the last scan here found, when it didn't open a line.</summary>
+    [ObservableProperty]
+    public partial string? ScanMessage { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CameraActionText))]
+    public partial bool CameraDenied { get; set; }
+
+    public string? CameraActionText => CameraDenied ? "Open settings" : null;
 
     /// <summary>From the route: <c>pick?id=</c>.</summary>
     public int ListId { get; set; }
@@ -86,6 +104,63 @@ public sealed partial class PickListViewModel(IPickListService lists, INavigator
     private Task BackToListsAsync() => navigator.GoToAsync(Routes.Lists);
 
     private Task OpenAsync(PickLine line) => navigator.GoToAsync(Routes.PickLine(ListId, line.Id));
+
+    [RelayCommand]
+    private async Task ScanAsync(CancellationToken cancellationToken)
+    {
+        if (!CanScan || List is null)
+        {
+            return;
+        }
+
+        ScanMessage = null;
+        CameraDenied = false;
+        var result = await scanner.ScanAsync(cancellationToken);
+        switch (result.Status)
+        {
+            case ScanStatus.Scanned:
+                await ReceiveAsync(new Scan(result.Code!, ScanSource.Camera));
+                break;
+            case ScanStatus.PermissionDenied:
+                CameraDenied = true;
+                ScanMessage = "Suki Warehouse needs the camera to scan barcodes. Allow it in Settings, or tap a line and type the barcode.";
+                break;
+            case ScanStatus.Unavailable:
+                ScanMessage = "The camera couldn't start. Tap a line and type the barcode.";
+                break;
+            case ScanStatus.Cancelled:
+            default:
+                break;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenCameraSettings() => scanner.OpenAppSettings();
+
+    /// <summary>
+    /// A code from any source opens the line it belongs to, ready to confirm (FLOWS.md › Picking, step 4).
+    /// A code no line has, or only a line already picked, says so and opens nothing.
+    /// </summary>
+    public async Task ReceiveAsync(Scan scan)
+    {
+        ScanMessage = null;
+        var lines = List?.Lines ?? [];
+        var match = lines.FirstOrDefault(l => l.Matches(scan.Code) && !l.IsDone);
+        if (match is null)
+        {
+            var done = lines.FirstOrDefault(l => l.Matches(scan.Code));
+            ScanMessage = done is null
+                ? "Wrong item: no line on this list has that barcode."
+                : $"{done.Sku} is already picked.";
+            feedback.Wrong();
+            Flashed?.Invoke(this, ScanFlash.Wrong);
+            return;
+        }
+
+        feedback.Match();
+        Flashed?.Invoke(this, ScanFlash.Match);
+        await navigator.GoToAsync(Routes.PickLine(ListId, match.Id, scan.Code.Trim()));
+    }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {

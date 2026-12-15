@@ -46,12 +46,12 @@ WarehouseApp.slnx
 | Interface in Core | Android / Windows adapter in App | Test double |
 |---|---|---|
 | `ITokenStore` | `SecureStorage` (Keystore / DPAPI) | In-memory |
-| `IBarcodeSource` | Camera page, keyboard-wedge `Entry`, manual entry | Channel the test writes to |
+| `IBarcodeSource` | The camera scanner page (`CameraBarcodeSource`), asking for the permission first. Windows has none (`NoBarcodeSource`, decision W13). The wedge (2B.2) and typed codes feed the ViewModels' `Receive` directly | Answers from a queue |
 | `INavigator` | Shell routes (`ShellNavigator`) | Records the routes |
 | `IDialogs` | The confirm sheet (a platform alert for now) | Answers as told, records the question |
 | `ISessionExpiry` | Back to `//login` on a 401 (`ShellNavigator`) | Counts the calls |
 | `IPlatformInfo` | Device model (computer name on Windows), app version, the Debug default server | Fixed values |
-| `IFeedback` | Vibration, beep, toast | Records the calls |
+| `IFeedback` | Beep (Android's tone generator) and vibration (`DeviceFeedback`). The flash is the page's, from the ViewModel's `Flashed` event | Records the calls |
 | `IAppSettings` | `Preferences` (server address, last email, install ID) | In-memory |
 | `IClock` | System clock | Fixed |
 | `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` (2A.1); until then Core's `InMemoryLocalStore` | `InMemoryLocalStore` |
@@ -72,7 +72,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 | API client | Generated with **Kiota** (decision W1) from Suki's `api/openapi.json`, pinned in `api-contract.json` | Confirmed in 0.3: per-request headers for the `Idempotency-Key`, and OpenAPI 3.1. Only the warehouse endpoints are generated. Its per-operation error types are bypassed: `ProblemDetailsHandler` maps every problem once |
 | Token storage | `SecureStorage` | Never `Preferences` |
 | Local storage | **sqlite-net-pcl** (decision W12) | Product cache, scan history, pending actions. A cache, not offline mode (ADR 0006) |
-| Camera scanning | Chosen in slice 1.3 from ZXing.Net.Maui and BarcodeScanning.Native.Maui | Behind `IBarcodeSource`. Android is required; Windows stations use a wedge scanner |
+| Camera scanning | **BarcodeScanning.Native.Maui** (decision W13): Google ML Kit on Android, chosen over ZXing.Net.Maui in slice 1.3 | Behind `IBarcodeSource`, so the other can replace it. Android only; Windows stations use a wedge scanner. It adds 9.9 MB to the release APK (ZXing: 1.9 MB), half of it the x86_64 copy of the decoder |
 | Tests | xUnit + NSubstitute | Core only. No emulator needed |
 | Crash reporting | Sentry, from slice 2C (decision W14) | Off in Debug. Sends the error ID Suki returns |
 | CI | GitHub Actions | Ubuntu for Core tests and Android; a Windows runner for the Windows build |

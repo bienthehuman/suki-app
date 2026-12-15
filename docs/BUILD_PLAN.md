@@ -50,7 +50,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 |---|---|---|
 | 1.1 My pick lists ✓ | Mine and Unassigned tabs, claim, pull to refresh, loading, empty and error states. `IdempotentAction` moved here from 1.2, because claim is the first POST | ViewModel tests for each state and for 409 `already-claimed` |
 | 1.2 Pick a line ✓ | Pick list and pick line screens, Confirm pick, Unpick with confirm, manual entry, keep-awake | **Test 2**: the line updates and the web app shows the pick after one refresh. The journey checks it as the demo sales manager, through a web session, then unpicks the line |
-| 1.3 Camera scanning | Compare the two libraries (spike notes in the PR), `IBarcodeSource` camera adapter, permission handling with a manual fallback, scan feedback | **Test 3**: wrong barcode gives red feedback and no API call. Permission denied offers manual entry |
+| 1.3 Camera scanning ✓ | Compare the two libraries (spike notes in the PR), `IBarcodeSource` camera adapter, permission handling with a manual fallback, scan feedback | **Test 3**: wrong barcode gives red feedback and no API call. Permission denied offers manual entry. Scan speed on a real phone is still to be checked by hand |
 | 1.4 Pack and resume | Pack and unpack with confirm, saving the route, 401 → login → resume | **Tests 4 and 5**. The journey test runs login → claim → pick every line → pack, and checks `packed` as a sales manager |
 
 **Gate 1 (PoC):** tests 1–5 green, the journey in CI, tag `v0.5.0`.
@@ -97,7 +97,7 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W10 | Device name is the model plus the first 8 characters of a per-install ID kept in `Preferences` | ARCHITECTURE | Readable in Suki's token list, unique per install, not secret |
 | W11 | Cleartext HTTP only in Debug, only to `10.0.2.2` and `localhost` | ARCHITECTURE | Android's default, kept for release builds |
 | W12 | sqlite-net-pcl, not EF Core | ARCHITECTURE | Three small tables; lighter and friendlier to trimming |
-| W13 | The camera library is chosen in slice 1.3; Windows stations don't need a camera scanner | ARCHITECTURE | Both candidates are maintained; the deciding test is scan speed on a real phone |
+| W13 | BarcodeScanning.Native.Maui (ML Kit) is the camera library, chosen in slice 1.3 over ZXing.Net.Maui; Windows stations don't need a camera scanner | ARCHITECTURE | ML Kit's native decoder copes better with worn, angled and small 1D labels than managed ZXing, for 8 MB more APK. Scan speed on a real phone is still to be checked; the library sits behind `IBarcodeSource`, so swapping it is one adapter and one page |
 | W14 | Sentry for crash reports from 2C, off in Debug, no personal data sent | ARCHITECTURE | Free tier is enough; sends the error ID only, never request bodies |
 | W15 | The journey job boots Suki from the pinned tag with its Compose stack | ADR 0008 | Suki is public, so CI can check it out |
 | W16 | The client is generated from a pinned Suki tag or commit; a scheduled job checks Suki's `main` | ADR 0004 | Bumping the contract is a deliberate PR |

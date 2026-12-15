@@ -11,6 +11,7 @@ public partial class PickListPage : ContentPage, IQueryAttributable
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+        _viewModel.Flashed += (_, flash) => Flash.Show(flash);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) => _viewModel.ListId = RouteQuery.Int(query, "id");

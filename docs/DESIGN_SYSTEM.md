@@ -69,7 +69,7 @@ Sizes scale with the system font setting; layouts are tested at 200%.
 | Not in the catalog | `Danger` flash | Two low beeps | 2 long pulses | "Unknown barcode" |
 | Server confirmed | Line turns `AccentSoft` with a check | None | None | "Picked 6 of 6" |
 
-Sound and vibration have switches in settings. Flashes respect reduced motion by showing a solid banner for the same time instead.
+Sound and vibration have switches in settings (2C). The flash is a solid colour shown and hidden, with no animation, so it needs no reduced-motion variant; the text on the page says the same thing. Until the product cache (2B.3) the app can't name the item that was scanned, so a wrong item says "Wrong item: that barcode isn't SKU-101." The beeps come from Android's tone generator: a short beep for a match, its low negative-acknowledge tone twice for a wrong item. Windows stations stay silent until the wedge scanner (2B.2).
 
 ## Components
 

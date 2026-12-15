@@ -26,6 +26,10 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+
+		<!-- XA4301: ML Kit and CameraX each ship the same native libraries (libbarhopper_v3.so and the
+		     CameraX JNI helpers); the build keeps one copy of each. Nothing to fix on our side. -->
+		<NoWarn>$(NoWarn);XA4301</NoWarn>
 	</PropertyGroup>
 
 	<!-- Release builds are what ships (ADR 0007): an APK for GitHub Releases, trimmed, with every
@@ -47,6 +51,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" />
+		<PackageReference Include="BarcodeScanning.Native.Maui" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
 	</ItemGroup>
 
