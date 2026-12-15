@@ -6,6 +6,7 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Scanning;
 using Warehouse.Core.Settings;
 
 namespace Warehouse.Core.Tests.Support;
@@ -94,6 +95,8 @@ public sealed class StubSuki : HttpMessageHandler
         services.AddSingleton<IDialogs>(app.Dialogs);
         services.AddSingleton<ISessionExpiry>(app.Expiry);
         services.AddSingleton<IScreenAwake>(app.Screen);
+        services.AddSingleton<IBarcodeSource>(app.Scanner);
+        services.AddSingleton<IFeedback>(app.Feedback);
         services.AddWarehouseCore(o => o.RetryDelay = TimeSpan.Zero);
         services.AddHttpClient(SukiApi.ClientName).ConfigurePrimaryHttpMessageHandler(() => this);
         app.Services = services.BuildServiceProvider();
@@ -117,6 +120,10 @@ public sealed class StubSuki : HttpMessageHandler
         public RecordingSessionExpiry Expiry { get; } = new();
 
         public RecordingScreenAwake Screen { get; } = new();
+
+        public ScriptedScanner Scanner { get; } = new();
+
+        public RecordingFeedback Feedback { get; } = new();
 
         public IServiceProvider Services { get; set; } = null!;
 

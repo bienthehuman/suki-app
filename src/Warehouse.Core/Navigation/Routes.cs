@@ -23,8 +23,10 @@ public static class Routes
 
     public static string PickList(int listId) => string.Create(CultureInfo.InvariantCulture, $"{PickListRoute}?id={listId}");
 
-    public static string PickLine(int listId, int lineId) =>
-        string.Create(CultureInfo.InvariantCulture, $"{PickLineRoute}?id={listId}&line={lineId}");
+    /// <param name="code">A code scanned on the list screen that matched this line, so it opens ready to confirm.</param>
+    public static string PickLine(int listId, int lineId, string? code = null) =>
+        string.Create(CultureInfo.InvariantCulture, $"{PickLineRoute}?id={listId}&line={lineId}")
+        + (code is null ? "" : $"&code={Uri.EscapeDataString(code)}");
 
     /// <summary>From one line straight to another, so Back still returns to the list.</summary>
     public static string NextLine(int listId, int lineId) => $"{Back}/{PickLine(listId, lineId)}";

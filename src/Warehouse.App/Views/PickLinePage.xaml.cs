@@ -11,12 +11,14 @@ public partial class PickLinePage : ContentPage, IQueryAttributable
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+        _viewModel.Flashed += (_, flash) => Flash.Show(flash);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         _viewModel.ListId = RouteQuery.Int(query, "id");
         _viewModel.LineId = RouteQuery.Int(query, "line");
+        _viewModel.ScannedCode = RouteQuery.Text(query, "code");
     }
 
     /// <summary>Fetched on every visit (FLOWS.md › Stale data).</summary>

@@ -25,6 +25,14 @@
                     <VerticalStackLayout Spacing="{StaticResource Gap}" Padding="0,0,0,8">
                         <Label Text="{Binding Title}" Style="{StaticResource Title}" SemanticProperties.HeadingLevel="Level1" />
                         <Label Text="{Binding Progress}" Style="{StaticResource Muted}" />
+                        <!-- Scan any item on the list to open its line. -->
+                        <Button
+                            Text="Scan barcode"
+                            Command="{Binding ScanCommand}"
+                            IsVisible="{Binding CanScan}"
+                            HeightRequest="{StaticResource PrimaryTapTarget}"
+                            SemanticProperties.Description="Scan an item to open its line" />
+                        <controls:Banner Kind="Warning" Text="{Binding ScanMessage}" ActionText="{Binding CameraActionText}" ActionCommand="{Binding OpenCameraSettingsCommand}" />
                         <controls:Banner Kind="Success" Text="{Binding AllPickedText}" />
 
                         <!-- Offline with lines on screen: keep them, say they may be out of date. -->
@@ -71,5 +79,8 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
+
+        <!-- The scan flash, over everything. -->
+        <controls:ScanFlashOverlay x:Name="Flash" />
     </Grid>
 </ContentPage>

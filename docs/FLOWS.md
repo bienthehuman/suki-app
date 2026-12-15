@@ -23,7 +23,7 @@ The app checks a scanned code first for instant feedback, but **a line counts as
 1. **Open my pick lists.** The app fetches `GET /pick-lists?assigned=me&status=open`. Pull to refresh; refetched on every return to the screen and every switch of tab. If a refresh fails, the last good lists stay on screen marked *not current*, with **Retry**.
 2. **Claim (optional).** From Unassigned, `POST /pick-lists/{id}/claim` with an `Idempotency-Key`. Success switches to Mine, which shows the list. 409 `already-claimed` means someone was faster: say so and refresh Unassigned. A dropped answer offers **Retry**, which sends the same key, so the list can't be claimed twice. Claiming a list you already have is a no-op on Suki's side.
 3. **Open a list.** `GET /pick-lists/{id}` gives lines with barcodes. It is fetched again on every visit to the list or line screen. The screen stays awake (`DeviceDisplay.KeepScreenOn`) while a list or one of its lines is open; Core's `KeepAwake` counts the screens holding it, so moving between them never lets it sleep.
-4. **Pick a line.** The worker taps a line, or (from 1.3, with the scanner) simply scans: a scan on the list screen opens the line whose barcode matches.
+4. **Pick a line.** The worker taps a line, or simply scans: **Scan barcode** on the list screen opens the line whose barcode matches, already checked, so the next tap is Confirm pick. A code no line has gets the wrong-item feedback; a code whose line is already picked says so. Neither opens anything.
 5. **Scan.** From any source (camera, wedge, manual). The app compares the code with the line's barcode:
    - match → green flash, beep, quantity defaults to what's left (decision W5);
    - no match → red flash, "Wrong item: that is RICE-205" (from the product cache), **no API call** (test 3).
@@ -75,7 +75,7 @@ Unpick, unpack and logout use the confirm sheet. Unpick and unpack carry their o
 
 ## Scanning sources
 
-All three feed `IBarcodeSource`, so the picking ViewModel doesn't know which one fired.
+All three become a `Scan` (the code and its source) handed to the picking ViewModel's `Receive`, so it doesn't know which one fired. The camera is `IBarcodeSource`, asked for one code at a time; the wedge (2B.2) will push its scans the same way. Every scan, typed ones included, gets the same flash, beep and vibration.
 
 | Source | Stage | How it works |
 |---|---|---|
@@ -98,7 +98,7 @@ See [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data). In short: the pi
 
 | Concern | Handling |
 |---|---|
-| Camera permission denied | Explain why the camera is needed, link to app settings, and offer manual entry. Never crash |
+| Camera permission denied | Explain why the camera is needed, link to app settings, and offer manual entry. Never crash. The permission is asked for the first time Scan is tapped, not at launch |
 | Screen sleep | `KeepScreenOn` while a pick list or count is open; released when leaving |
 | Gloves and poor light | 48 dp targets (56 for primary actions), high contrast, large quantity text ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) |
 | Sent to background mid-pick | Route saved on every navigation; on resume the same list and line reopen and the list is refetched |
