@@ -51,7 +51,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | 1.1 My pick lists ✓ | Mine and Unassigned tabs, claim, pull to refresh, loading, empty and error states. `IdempotentAction` moved here from 1.2, because claim is the first POST | ViewModel tests for each state and for 409 `already-claimed` |
 | 1.2 Pick a line ✓ | Pick list and pick line screens, Confirm pick, Unpick with confirm, manual entry, keep-awake | **Test 2**: the line updates and the web app shows the pick after one refresh. The journey checks it as the demo sales manager, through a web session, then unpicks the line |
 | 1.3 Camera scanning ✓ | Compare the two libraries (spike notes in the PR), `IBarcodeSource` camera adapter, permission handling with a manual fallback, scan feedback | **Test 3**: wrong barcode gives red feedback and no API call. Permission denied offers manual entry. Scan speed on a real phone is still to be checked by hand |
-| 1.4 Pack and resume | Pack and unpack with confirm, saving the route, 401 → login → resume | **Tests 4 and 5**. The journey test runs login → claim → pick every line → pack, and checks `packed` as a sales manager |
+| 1.4 Pack and resume ✓ | Pack and unpack with confirm, saving the route, 401 → login → resume | **Tests 4 and 5**. The journey test runs login → claim → pick every line → pack, and checks `packed` as a sales manager. Test 2 folded into it (Suki's sign-in limit); it ends by unpacking and unpicking, so it can run again on the same data |
 
 **Gate 1 (PoC):** tests 1–5 green, the journey in CI, tag `v0.5.0`.
 
@@ -125,7 +125,7 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 - [x] Form factors decided: phone portrait on Android, one or two panes on Windows — 0.1
 
 **Backend and data** (the backend is Suki)
-- [x] Device token auth, 401 handling, no tokens outside `SecureStorage` — 0.5. Resuming the screen after a 401 is 1.4
+- [x] Device token auth, 401 handling, no tokens outside `SecureStorage` — 0.5. resuming the screen after a 401 — 1.4
 - [ ] Problem-details errors mapped to classes, request ID shown on Bug errors — 0.3/2C (S2)
 - [x] No secrets in the repo: the release keystore and its passwords are GitHub secrets (and a local copy outside the repo); PR and Debug builds use the debug key — 0.4
 - [x] Local dev: one command to point the app at a local Suki (`make up` there) or a codespace, documented — 0.5. Debug builds fill in the local address; [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) covers phones and Codespaces

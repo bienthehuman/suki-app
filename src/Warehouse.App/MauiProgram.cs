@@ -39,9 +39,7 @@ public static class MauiProgram
         services.AddSingleton<ITokenStore, SecureTokenStore>();
         services.AddSingleton<IAppSettings, PreferencesAppSettings>();
         services.AddSingleton<IPlatformInfo, MauiPlatformInfo>();
-        services.AddSingleton<ShellNavigator>();
-        services.AddSingleton<INavigator>(sp => sp.GetRequiredService<ShellNavigator>());
-        services.AddSingleton<ISessionExpiry>(sp => sp.GetRequiredService<ShellNavigator>());
+        services.AddSingleton<INavigator, ShellNavigator>();
         services.AddSingleton<IDialogs, ShellDialogs>();
         services.AddSingleton<IScreenAwake, DisplayScreenAwake>();
         services.AddSingleton<IFeedback, DeviceFeedback>();

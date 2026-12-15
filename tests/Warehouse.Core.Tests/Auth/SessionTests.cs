@@ -65,7 +65,7 @@ public sealed class SessionTests
     }
 
     [Fact]
-    public async Task A_401_clears_the_token_and_reports_the_session_expired_once()
+    public async Task A_401_clears_the_token_and_goes_to_login_once()
     {
         var app = new StubSuki().Problem(401, "unauthenticated", "Unauthenticated.").BuildApp();
         app.Suki.Tokens.Token = "1|abc";
@@ -74,7 +74,7 @@ public sealed class SessionTests
         await lists.Mine.RefreshAsync();
 
         Assert.Null(app.Suki.Tokens.Token);
-        Assert.Equal(1, app.Expiry.Count);
+        Assert.Equal([Routes.Login], app.Navigator.Routes);
         Assert.Null(lists.Mine.Error);
     }
 
@@ -86,6 +86,6 @@ public sealed class SessionTests
         await app.Get<Core.Auth.IAuthService>().IsSignedInAsync();
         await Assert.ThrowsAsync<Core.Api.ApiProblemException>(() => app.Get<Core.Auth.IAuthService>().LoginAsync("a@b.c", "x"));
 
-        Assert.Equal(0, app.Expiry.Count);
+        Assert.Empty(app.Navigator.Routes);
     }
 }

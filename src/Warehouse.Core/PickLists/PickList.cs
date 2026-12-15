@@ -3,8 +3,13 @@ using Warehouse.ApiClient.Models;
 namespace Warehouse.Core.PickLists;
 
 /// <summary>One pick list with its lines, as the pick list and pick line screens show it.</summary>
-public sealed record PickList(int Id, string OrderNumber, bool Started, IReadOnlyList<PickLine> Lines)
+public sealed record PickList(int Id, string OrderNumber, bool Started, IReadOnlyList<PickLine> Lines, int OrderId = 0, bool Packed = false)
 {
+    public int Units => Lines.Sum(l => l.QtyToPick);
+
+    /// <summary>Every line picked and not packed yet: Pack is the next step.</summary>
+    public bool ReadyToPack => AllPicked && !Packed;
+
     public int LinesDone => Lines.Count(l => l.IsDone);
 
     public bool AllPicked => Lines.Count > 0 && Lines.All(l => l.IsDone);
@@ -24,7 +29,9 @@ public sealed record PickList(int Id, string OrderNumber, bool Started, IReadOnl
         list.Id ?? 0,
         list.OrderNumber ?? $"List {list.Id}",
         list.OrderStatus == OrderStatus.Picking,
-        [.. (list.Lines ?? []).Select(PickLine.From)]);
+        [.. (list.Lines ?? []).Select(PickLine.From)],
+        list.OrderId ?? 0,
+        list.OrderStatus == OrderStatus.Packed);
 }
 
 /// <summary>One line: what to take from the shelf, and how much of it Suki has recorded.</summary>

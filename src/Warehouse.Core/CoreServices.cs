@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
+using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
 using Warehouse.Core.Scanning;
@@ -17,11 +18,14 @@ public static class CoreServices
 {
     /// <summary>
     /// Core's services and ViewModels, on top of <see cref="SukiApi.AddSukiApi"/>. The host registers the
-    /// platform adapters: ITokenStore, IAppSettings, IPlatformInfo, INavigator, IDialogs, ISessionExpiry, IScreenAwake, IBarcodeSource, IFeedback.
+    /// platform adapters: ITokenStore, IAppSettings, IPlatformInfo, INavigator, IDialogs, IScreenAwake, IBarcodeSource, IFeedback.
+    /// A 401 keeps the screen and goes to login (<see cref="SessionResume"/>) unless the host registers its own ISessionExpiry.
     /// </summary>
     public static IServiceCollection AddWarehouseCore(this IServiceCollection services, Action<SukiApiOptions>? configureApi = null)
     {
         services.AddSingleton<IServerAddress, SettingsServerAddress>();
+        services.AddSingleton<Workplace>();
+        services.TryAddSingleton<ISessionExpiry, SessionResume>(); // before AddSukiApi's no-op default
         services.AddSukiApi(configureApi);
         services.AddSingleton<IAuthService, AuthService>();
         services.TryAddSingleton<ILocalStore, InMemoryLocalStore>();

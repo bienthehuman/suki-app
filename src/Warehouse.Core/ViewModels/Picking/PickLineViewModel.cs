@@ -15,7 +15,7 @@ namespace Warehouse.Core.ViewModels.Picking;
 /// only when Suki says so. Unpick is the correction. The barcode is scanned with the camera, or typed.
 /// </summary>
 public sealed partial class PickLineViewModel(
-    IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback)
+    IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback, Workplace workplace)
     : ObservableObject
 {
     private IDisposable? _awake;
@@ -51,7 +51,7 @@ public sealed partial class PickLineViewModel(
     public string? CameraActionText => CameraDenied ? "Open settings" : null;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Line), nameof(Title), nameof(NextText), nameof(ShowPickForm), nameof(ShowDone), nameof(DoneText), nameof(LeftCaption))]
+    [NotifyPropertyChangedFor(nameof(Line), nameof(Title), nameof(NextText), nameof(ShowPickForm), nameof(ShowDone), nameof(DoneText), nameof(LeftCaption), nameof(PackedText))]
     public partial PickList? List { get; set; }
 
     public PickLine? Line => List?.Line(LineId);
@@ -115,7 +115,10 @@ public sealed partial class PickLineViewModel(
     public bool IsGone => Gone is not null;
 
     /// <summary>Barcode, stepper and Confirm pick: while the line still has something left to pick.</summary>
-    public bool ShowPickForm => !IsGone && Line is { IsDone: false };
+    public bool ShowPickForm => !IsGone && List is { Packed: false } && Line is { IsDone: false };
+
+    /// <summary>A packed order's lines can't change until it is unpacked, from the list.</summary>
+    public string? PackedText => List is { Packed: true } ? "This order is packed. Unpack it from the list to change a pick." : null;
 
     /// <summary>The line is done, as Suki confirmed: the check, and the way on.</summary>
     public bool ShowDone => !IsGone && Line is { IsDone: true };
@@ -134,7 +137,7 @@ public sealed partial class PickLineViewModel(
     /// <summary>Capped at what is left (decision W8): the server's 422 should only fire if the list changed.</summary>
     public bool CanIncrease => !IsSending && Line is { } line && Quantity < line.Left;
 
-    public bool CanUnpick => !IsSending && Line is { IsStarted: true };
+    public bool CanUnpick => !IsSending && List is { Packed: false } && Line is { IsStarted: true };
 
     /// <summary>Once the line is done: on to the next line still to pick, or back to the list.</summary>
     public string NextText => List?.NextToPick(LineId) is null ? "Back to the list" : "Next line";
@@ -144,6 +147,7 @@ public sealed partial class PickLineViewModel(
     [RelayCommand]
     private async Task AppearAsync(CancellationToken cancellationToken)
     {
+        workplace.Visit(new Place(ListId, LineId));
         _awake ??= keepAwake.Hold();
         await LoadAsync(cancellationToken);
     }

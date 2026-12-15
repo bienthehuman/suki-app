@@ -28,7 +28,7 @@ The app checks a scanned code first for instant feedback, but **a line counts as
    - match → green flash, beep, quantity defaults to what's left (decision W5);
    - no match → red flash, "Wrong item: that is RICE-205" (from the product cache), **no API call** (test 3).
 6. **Confirm pick.** `POST /pick-lists/{id}/lines/{line}/pick` with `{barcode, qty}` and an `Idempotency-Key`. The line shows *Sending…* until Suki answers, then shows the returned pick list. The first pick moves the order to `picking` in Suki. A dropped answer offers **Retry** with the same key; changing the quantity first makes it a new action with a new key. A Rejected answer shows Suki's detail (for a 422 `validation`, the `qty` message) and fetches the list again.
-7. **Pack.** When every line is `qty_picked = qty_to_pick`, the Pack button enables. Confirm sheet, then `POST /orders/{id}/pack` with a key. The order shows `packed` in the web app on its next refresh (test 4).
+7. **Pack.** When every line is `qty_picked = qty_to_pick`, **Pack order** appears at the bottom of the list. Confirm sheet, then `POST /orders/{id}/pack` with a key. The order shows `packed` in the web app on its next refresh (test 4). A packed list leaves Mine (it is no longer `open`), so **Unpack this order** is offered on the same screen, with **Back to my pick lists**. Its lines show the order is packed and offer no pick or unpick. A 422 on `lines` (someone unpicked meanwhile) or a 409 shows Suki's message and fetches the list again.
 
 Shipping (`packed → shipped`) stays in the web app for v1; see the backlog.
 

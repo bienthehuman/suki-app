@@ -1,4 +1,5 @@
 using Warehouse.Core.Navigation;
+using Warehouse.Core.PickLists;
 using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
 using Warehouse.Core.ViewModels.Picking;
@@ -6,101 +7,165 @@ using Warehouse.Core.ViewModels.Picking;
 namespace Warehouse.Core.Tests.Journey;
 
 /// <summary>
-/// Test 2 (slice 1.2), driven through the app's ViewModels against a real Suki: pick a line with its
-/// barcode, and a sales manager in the web app sees the pick on the next load. The line is then unpicked,
-/// which checks the correction path and leaves the demo data as it was.
+/// The pick journey against a real Suki, through the app's ViewModels (tests 2, 4 and 5): log in, take a
+/// list, pick every line, the first one checked in the web app as a sales manager (test 2), the session
+/// ending part-way and login bringing the worker back (test 5), then pack and see <c>packed</c> in the web
+/// app (test 4). Then unpack and unpick, so the demo data is as it was. One test, because Suki allows 5
+/// sign-ins a minute per email: this signs in twice and the login journeys twice.
 /// </summary>
+[Collection(RealSuki.Collection)]
 public sealed class PickJourneyTests
 {
     [JourneyFact]
-    public async Task T2_a_matching_barcode_and_Confirm_pick_update_the_line_and_the_web_app_shows_it()
+    public async Task T2_T4_T5_pick_every_line_resume_after_a_401_pack_and_the_web_app_shows_each_step()
     {
         var suki = new RealSuki();
+        await SignInAsync(suki);
+
+        var lists = suki.Get<MyPickListsViewModel>();
+        await lists.AppearCommand.ExecuteAsync(null);
+        var listId = await FindFreshListAsync(suki, lists);
+        Assert.True(listId != 0, "Suki has no list of mine with nothing picked, and none to claim.");
+
+        var list = await OpenListAsync(suki, listId);
+        var lineIds = list.Lines.Select(l => l.Line.Id).ToList();
+        using var web = await WebSession.SignInAsync(WebSession.SalesManagerEmail);
+
+        // Pick every line in full. After the first, the shift's token "expires".
+        for (var i = 0; i < lineIds.Count; i++)
+        {
+            if (i == 1)
+            {
+                await ExpireTheSessionAndComeBackAsync(suki, listId, lineIds[i]);
+            }
+
+            var line = await OpenLineAsync(suki, listId, lineIds[i]);
+            var toPick = line.Line!.QtyToPick;
+            if (i == 0)
+            {
+                // A wrong code is caught on the device and sends nothing (test 3's rule, end to end).
+                line.Barcode = "NOT-A-REAL-CODE";
+                line.CheckBarcodeCommand.Execute(null);
+                Assert.NotNull(line.ScanWrong);
+            }
+
+            line.Barcode = line.Line.Barcode;
+            line.CheckBarcodeCommand.Execute(null);
+            Assert.Equal(toPick, line.Quantity); // what is left (W5)
+            await line.ConfirmPickCommand.ExecuteAsync(null);
+            Assert.True(line.Error is null, $"Line {i + 1} of {lineIds.Count} (id {lineIds[i]}, list {listId}): {line.Error}");
+            Assert.Equal($"Picked {toPick} of {toPick}", line.Notice);
+            Assert.True(line.ShowDone);
+
+            if (i == 0)
+            {
+                // T2: the web app shows the pick on its next load, and the order is in picking.
+                var seen = await web.PickListAsync(listId);
+                Assert.Equal(toPick, PickedOn(seen, lineIds[0]));
+                Assert.Equal("picking", seen.GetProperty("order_status").GetString());
+            }
+        }
+
+        // T4: pack, after the confirm sheet, and the web app shows it packed.
+        list = await OpenListAsync(suki, listId);
+        Assert.True(list.CanPack);
+        await list.PackCommand.ExecuteAsync(null);
+        Assert.Null(list.ActionError);
+        Assert.True(list.IsPacked);
+        Assert.Contains(suki.Dialogs.Asked, q => q.StartsWith("Pack order ", StringComparison.Ordinal));
+
+        Assert.Equal("packed", (await web.PickListAsync(listId)).GetProperty("order_status").GetString());
+
+        // Put it back: unpack, then unpick every line (both after the confirm sheet). The web app sees
+        // it in picking again with nothing picked, so the next run can use it.
+        await list.UnpackCommand.ExecuteAsync(null);
+        Assert.Null(list.ActionError);
+        foreach (var lineId in lineIds)
+        {
+            var line = await OpenLineAsync(suki, listId, lineId);
+            await line.UnpickCommand.ExecuteAsync(null);
+            Assert.Null(line.Error);
+            Assert.Equal(0, line.Line!.QtyPicked);
+        }
+
+        var after = await web.PickListAsync(listId);
+        Assert.Equal("picking", after.GetProperty("order_status").GetString());
+        Assert.All(after.GetProperty("lines").EnumerateArray(), l => Assert.Equal(0, l.GetProperty("qty_picked").GetInt32()));
+
+        await lists.SignOutCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>
+    /// T5: the token stops working mid-pick (as at the end of a shift). The next request gets a real 401
+    /// from Suki, the app goes to login, and signing in again rebuilds the list and line screens.
+    /// </summary>
+    private static async Task ExpireTheSessionAndComeBackAsync(RealSuki suki, int listId, int lineId)
+    {
+        await suki.Tokens.SetAsync("1|no-longer-valid");
+        var before = suki.Navigator.Routes.Count;
+
+        var line = await OpenLineAsync(suki, listId, lineId);
+
+        Assert.Null(suki.Tokens.Token);
+        Assert.Equal([Routes.Login], suki.Navigator.Routes.Skip(before));
+        Assert.Null(line.Error);
+
+        await SignInAsync(suki);
+        Assert.Equal([Routes.Login, Routes.Lists, Routes.PickList(listId), Routes.PickLine(listId, lineId)], suki.Navigator.Routes.Skip(before));
+    }
+
+    private static async Task SignInAsync(RealSuki suki)
+    {
         var login = suki.Get<LoginViewModel>();
         login.Load();
         login.Email = RealSuki.WarehouseEmail;
         login.Password = RealSuki.Password;
         await login.LoginCommand.ExecuteAsync(null);
         Assert.Null(login.Error);
-
-        // A list of mine with a line nothing has been picked from; claim one if there's none.
-        var lists = suki.Get<MyPickListsViewModel>();
-        await lists.AppearCommand.ExecuteAsync(null);
-        var (listId, lineId) = await FindUnpickedLineAsync(suki, lists.Mine.Items);
-        if (listId == 0)
-        {
-            await lists.ShowUnassignedCommand.ExecuteAsync(null);
-            var unassigned = lists.Unassigned.Items.FirstOrDefault();
-            Assert.True(unassigned is not null, "Suki has no list of mine with an unpicked line, and none to claim.");
-            await unassigned.ClaimCommand.ExecuteAsync(null);
-            Assert.Null(lists.ClaimError);
-            (listId, lineId) = await FindUnpickedLineAsync(suki, lists.Mine.Items);
-        }
-
-        Assert.NotEqual(0, listId);
-
-        // Open the list, then the line, as the taps would.
-        var list = suki.Get<PickListViewModel>();
-        list.ListId = listId;
-        await list.AppearCommand.ExecuteAsync(null);
-        await list.Lines.Single(l => l.Line.Id == lineId).OpenCommand.ExecuteAsync(null);
-        Assert.Equal(Routes.PickLine(listId, lineId), suki.Navigator.Routes[^1]);
-
-        var line = suki.Get<PickLineViewModel>();
-        line.ListId = listId;
-        line.LineId = lineId;
-        await line.AppearCommand.ExecuteAsync(null);
-        Assert.Null(line.Error);
-        var toPick = line.Line!.QtyToPick;
-
-        // A wrong code is caught on the device, then the right one.
-        line.Barcode = "NOT-A-REAL-CODE";
-        line.CheckBarcodeCommand.Execute(null);
-        Assert.NotNull(line.ScanWrong);
-
-        line.Barcode = line.Line.Barcode;
-        line.CheckBarcodeCommand.Execute(null);
-        Assert.True(line.CanConfirm);
-        line.Quantity = 1;
-
-        await line.ConfirmPickCommand.ExecuteAsync(null);
-
-        Assert.Null(line.Error);
-        Assert.Equal(1, line.Line!.QtyPicked);
-        Assert.Equal($"Picked 1 of {toPick}", line.Notice);
-
-        // The web app, as a sales manager: one load shows the pick.
-        using (var web = await WebSession.SignInAsync(WebSession.SalesManagerEmail))
-        {
-            Assert.Equal(1, PickedOn(await web.PickListAsync(listId), lineId));
-            Assert.Equal("picking", (await web.PickListAsync(listId)).GetProperty("order_status").GetString());
-
-            // The correction: unpick, after the confirm sheet. The web app sees the line back at 0.
-            await line.UnpickCommand.ExecuteAsync(null);
-            Assert.Null(line.Error);
-            Assert.Equal(0, line.Line!.QtyPicked);
-            Assert.Single(suki.Dialogs.Asked, q => q.StartsWith("Unpick ", StringComparison.Ordinal));
-            Assert.Equal(0, PickedOn(await web.PickListAsync(listId), lineId));
-        }
-
-        await lists.SignOutCommand.ExecuteAsync(null);
-        Assert.Null(suki.Tokens.Token);
     }
 
-    private static async Task<(int ListId, int LineId)> FindUnpickedLineAsync(RealSuki suki, IEnumerable<PickListRow> mine)
+    /// <summary>A list of mine with nothing picked on any line, claimed from Unassigned if need be.</summary>
+    private static async Task<int> FindFreshListAsync(RealSuki suki, MyPickListsViewModel lists)
     {
-        foreach (var row in mine)
+        var service = suki.Get<IPickListService>();
+        foreach (var row in lists.Mine.Items)
         {
-            var list = await suki.Get<Core.PickLists.IPickListService>().GetAsync(row.List.Id);
-            if (list.Lines.FirstOrDefault(l => l.QtyPicked == 0) is { } line)
+            var list = await service.GetAsync(row.List.Id);
+            if (!list.Packed && list.Lines.All(l => l.QtyPicked == 0))
             {
-                return (list.Id, line.Id);
+                return list.Id;
             }
         }
 
-        return (0, 0);
+        await lists.ShowUnassignedCommand.ExecuteAsync(null);
+        if (lists.Unassigned.Items.FirstOrDefault() is not { } unassigned)
+        {
+            return 0;
+        }
+
+        await unassigned.ClaimCommand.ExecuteAsync(null);
+        Assert.Null(lists.ClaimError);
+        return unassigned.List.Id;
+    }
+
+    private static async Task<PickListViewModel> OpenListAsync(RealSuki suki, int listId)
+    {
+        var list = suki.Get<PickListViewModel>();
+        list.ListId = listId;
+        await list.AppearCommand.ExecuteAsync(null);
+        Assert.Null(list.BlockingError);
+        return list;
     }
 
     private static int PickedOn(System.Text.Json.JsonElement list, int lineId) =>
         list.GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("id").GetInt32() == lineId).GetProperty("qty_picked").GetInt32();
+
+    private static async Task<PickLineViewModel> OpenLineAsync(RealSuki suki, int listId, int lineId)
+    {
+        var line = suki.Get<PickLineViewModel>();
+        line.ListId = listId;
+        line.LineId = lineId;
+        await line.AppearCommand.ExecuteAsync(null);
+        return line;
+    }
 }
