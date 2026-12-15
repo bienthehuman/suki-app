@@ -42,6 +42,7 @@ public static class CoreServices
         services.AddTransient<MyPickListsViewModel>();
         services.AddTransient<PickListViewModel>();
         services.AddTransient<PickLineViewModel>();
+        services.AddTransient<Func<PickLineViewModel>>(sp => sp.GetRequiredService<PickLineViewModel>); // the detail pane
 
         return services;
     }
