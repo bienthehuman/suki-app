@@ -37,7 +37,8 @@
                             <controls:Banner Kind="Success" Text="{Binding AllPickedText}" />
                             <controls:Banner Kind="Success" Text="{Binding Notice}" />
                             <!-- A dropped answer keeps its key: Retry sends the same pack, so it can't happen twice. -->
-                            <controls:Banner Kind="Error" Text="{Binding ActionError}" ActionText="{Binding RetryText}" ActionCommand="{Binding RetryCommand}" />
+                            <controls:Banner Kind="Warning" Text="{Binding ActionRetryMessage}" ActionText="{Binding RetryText}" ActionCommand="{Binding RetryCommand}" />
+                            <controls:Banner Kind="Error" Text="{Binding ActionErrorMessage}" />
                             <!-- The correction for a pack. Asks first. A packed list leaves Mine, so it's offered here. -->
                             <Button
                                 Text="Unpack this order"

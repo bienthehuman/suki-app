@@ -34,7 +34,11 @@
                     <VerticalStackLayout Spacing="{StaticResource Gap}" Padding="0,0,0,8">
                         <Label Text="{Binding SignedInAs}" Style="{StaticResource Caption}" />
                         <controls:Banner Kind="Success" Text="{Binding Notice}" />
-                        <controls:Banner Kind="Error" Text="{Binding ClaimError}" ActionText="{Binding ClaimRetryText}" ActionCommand="{Binding RetryClaimCommand}" />
+                        <controls:Banner Kind="Warning" Text="{Binding UnconfirmedText}" ActionText="{Binding UnconfirmedRetryText}" ActionCommand="{Binding RetryUnconfirmedCommand}"
+                                         SecondaryText="{Binding UnconfirmedDiscardText}" SecondaryCommand="{Binding DiscardUnconfirmedCommand}" />
+                        <controls:Banner Kind="Error" Text="{Binding UnconfirmedError}" />
+                        <controls:Banner Kind="Warning" Text="{Binding ClaimRetryMessage}" ActionText="{Binding ClaimRetryText}" ActionCommand="{Binding RetryClaimCommand}" />
+                        <controls:Banner Kind="Error" Text="{Binding ClaimErrorMessage}" />
 
                         <!-- Offline with lists on screen: keep them, say they may be out of date. -->
                         <VerticalStackLayout Spacing="4" IsVisible="{Binding Current.IsStale}">

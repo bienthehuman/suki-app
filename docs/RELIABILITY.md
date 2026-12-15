@@ -41,25 +41,27 @@ The pipeline is set once, in Core's `AddSukiApi` (so it is tested without MAUI),
 1. `ProblemDetailsHandler` turns the final answer into either a response or an `ApiProblemException` carrying its class: a problem body is parsed (status, slug, title, detail, errors, instance), and network failures and timeouts become Transient.
 2. `AuthHandler` adds the bearer token, and on 401 clears it.
 3. The resilience handler: a 30-second total timeout, then up to 3 attempts with exponential backoff and jitter, honouring `Retry-After`, then a 10-second timeout per attempt.
+4. `WholeAnswerHandler`, inside each attempt, reads the whole body before the answer counts. Kiota reads the body only after the pipeline has returned, so without it an answer cut off mid-body (the connection dropping after Suki committed, test 6) escaped as a raw I/O error: never retried, never classed, and no Retry for the user. Now it fails the attempt like any dropped connection (decision W21).
 
-Only the Transient class is retried, and only for a `GET` or a request carrying an `Idempotency-Key`; a test asserts that a keyless POST is sent once. Kiota's own handlers (it has a retry handler too) aren't used: the generated client gets this `HttpClient`, so nothing retries twice.
+Only the Transient class is retried, and only for a `GET` or a request carrying an `Idempotency-Key`; a test asserts that a keyless POST is sent once. A `Retry-After` longer than 5 seconds isn't waited out: waiting would run out the 30-second budget and lose Suki's answer, so the user gets Retry at once, with Suki's message (decision W22). Kiota's own handlers (it has a retry handler too) aren't used: the generated client gets this `HttpClient`, so nothing retries twice.
 
 ## One key per user action
 
 A tap on **Confirm pick** makes one key, and every retry of that tap, automatic or manual, reuses it. The key is discarded only after a definite answer. Core wraps this once, in `IdempotentAction`, so every command that posts follows the same rule:
 
 ```csharp
-public sealed class IdempotentAction(ILocalStore store)
+public sealed class IdempotentAction(ILocalStore store, TimeProvider time)
 {
-    // Keyed by what the action is about, e.g. "claim:{listId}" or "pick:{listId}:{lineId}".
-    public async Task<ActionResult<T>> RunAsync<T>(string scope, string body,
+    // Keyed by what the action is about, e.g. "claim:{listId}" or "pick:{listId}:{lineId}". The label is
+    // the action in the worker's words, shown if it has to be offered again after the app was closed.
+    public async Task<ActionResult<T>> RunAsync<T>(string scope, string body, string label,
         Func<string, CancellationToken, Task<T>> send, CancellationToken ct)
     {
         var pending = await store.GetPendingAsync(scope, ct);
-        if (pending is null || pending.Body != body)            // a changed body is a new action
+        if (pending is null || pending.Body != body || IsStale(pending))   // a changed body is a new action
         {
-            pending = new PendingAction(scope, Guid.NewGuid().ToString(), body);
-            await store.SavePendingAsync(pending, ct);
+            pending = new PendingAction(scope, Guid.NewGuid().ToString(), body, label, time.GetUtcNow());
+            await store.SavePendingAsync(pending, ct);                     // saved before the request leaves
         }
 
         try
@@ -82,7 +84,9 @@ public sealed class IdempotentAction(ILocalStore store)
 Every failure comes back as an `ActionResult`, so a ViewModel handles each class in one `switch` rather than a mix of results and exceptions. `IdempotentPostTests` reads Core's source and fails if a generated-client `PostAsync` isn't inside a `RunAsync` with its key on the request; login is the one exception. `IdempotentAction` arrived with the first POST, claim, in slice 1.1. The scopes in use: `claim:{list}`, `pick:{list}:{line}` (body: the trimmed barcode and the quantity), `unpick:{list}:{line}`, `pack:{order}` and `unpack:{order}`.
 
 - **A changed body is a new action.** If the user changes the quantity after a failed attempt, the pending key is dropped and a new one made. Sending the old key with a new body would be a 422 `idempotency-key-reused`.
-- **The pending action lives in SQLite** from slice 2A.1, so a retry after the app is killed still uses the same key. Until then `ILocalStore` keeps it in memory, which covers Retry while the app is open. Suki keeps keys for 7 days; a pending action older than 12 hours (one token) is dropped with a note in the scan log.
+- **The pending action lives in SQLite** (`SqliteLocalStore`, slice 2A.1), so a retry after the app is killed still uses the same key. Suki keeps keys for 7 days; a pending action older than 12 hours (one token) is dropped instead of offered. The scan log arrives in 2B.3, and the note of a dropped action with it (decision W23).
+- **Unconfirmed actions are offered on the lists screen.** Whenever My pick lists appears, the oldest action still waiting for an answer shows in the retry banner: "Suki hasn't confirmed the pick of 6 bag of RICE-101 for SO-2026-000123. Tap Retry; it won't double-count." **Retry** sends it again through `IPickListService.ResendAsync`, with the same scope, body and key, then opens its pick list. **Discard** asks first, and says that anything Suki already recorded stays recorded. It is never sent without asking (decision W23).
+- **They belong to whoever sent them.** Signing out forgets them, and so does another account signing in on the device; the same person signing in again after a 401 keeps them.
 - **The key goes on the request message** through Kiota's per-request headers (`config.Headers.Add("Idempotency-Key", key)`), confirmed in 0.3. No `IdempotencyHandler` is needed.
 
 ## Stale data
@@ -95,4 +99,4 @@ Another device or the web app can change an order mid-pick: a sales manager canc
 
 ## The showpiece (test 6)
 
-A pick is committed, then the network drops before the answer arrives. The user taps **Retry**, the same key is sent, and Suki replays the first answer: one pick recorded. To show it on demand, Suki change S3 adds a test-only middleware, active only when `APP_ENV` is `local` or `demo` and a header asks for it, that drops the connection after the response is committed. The journey test and the demo video both use it.
+A pick is committed, then the network drops before the answer arrives. The user taps **Retry**, the same key is sent, and Suki replays the first answer: one pick recorded. To show it on demand, Suki change S3 adds a test-only middleware, active only when `APP_ENV` is `local` or `demo` and the request carries `X-Test-Drop-Response: 1`, that cuts the answer off after the pick is committed. The journey test (2A.1) sends the header on the first line's pick: all three automatic attempts are cut off (Suki cuts off its replays too), the line offers Retry with nothing shown as picked, and Retry, without the header, gets the replay. Every attempt carries the same key, and the web app shows the line picked once. The demo video will use the same switch.

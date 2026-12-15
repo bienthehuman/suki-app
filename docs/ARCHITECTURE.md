@@ -89,7 +89,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 2. The token goes to `SecureStorage`.
 3. `AuthHandler : DelegatingHandler` adds `Authorization: Bearer …` to every request.
 4. On 401 it clears the token and tells `ISessionExpiry`: Core's `SessionResume` **keeps the screen the worker was on** and goes to the login page. Signing in again as the same person rebuilds it, one push at a time (`//lists`, `pick?id=`, `line?id=&line=`), so each screen fetches its list afresh. Anyone else signing in starts at the lists. An action whose answer was a 401 keeps its key (the Auth class), so confirming it again after login can't count twice.
-5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user).
+5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history (2B.3) and the pending actions. Another account signing in on the device wipes the pending actions too. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user).
 
 On launch, a device still holding a token goes straight to `//lists`; otherwise it opens on login.
 6. Device tokens expire **12 hours after they're issued**, one shift (decision W3, Suki change S1). Today Suki expires them after 30 days without use, so expiry would never happen in a demo.
@@ -104,13 +104,13 @@ SQLite holds three things, and none of them makes a pick count:
 |---|---|---|
 | `products` | SKU, barcode, name, unit for the user's warehouse | Refreshed on login, and on a cache miss through `GET /products/by-barcode/{code}` |
 | `scan_log` | Each scan: time, code, source (`camera`, `wedge`, `manual`), pick line, result | The current shift; wiped on logout |
-| `pending_actions` | The action, its request body and its `Idempotency-Key` | Until a definite answer ([RELIABILITY.md](RELIABILITY.md)) |
+| `pending_actions` | `scope` (the action, e.g. `pick:42:7`), `key` (its `Idempotency-Key`), `body`, `label` (the action in the worker's words) and `created_at`. From 2A.1 | Until a definite answer, sign-out, or 12 hours ([RELIABILITY.md](RELIABILITY.md#one-key-per-user-action)) |
 
-The pending action survives the app being killed. On the next launch the app offers to retry it with the **same key**; it never sends it without asking, because the user may already have moved on.
+The pending action survives the app being killed. On the next launch My pick lists offers to retry it with the **same key**; it never sends it without asking, because the user may already have moved on. `SqliteLocalStore` (Core, sqlite-net) is registered by the app with its file in `FileSystem.AppDataDirectory`; without it, Core keeps pending actions in memory.
 
 ## Screen state
 
-The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). The place is kept in memory: reopening it after the app is killed comes with the pending actions in SQLite (2A.1), and on return from the background (2C).
+The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). The place is kept in memory. After the app is killed it isn't reopened as such: an unconfirmed action is offered on the lists, and Retry opens its pick list (2A.1). Return from the background comes in 2C.
 
 ## Builds and releases
 

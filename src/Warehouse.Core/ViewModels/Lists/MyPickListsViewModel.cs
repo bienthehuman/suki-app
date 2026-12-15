@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
@@ -9,7 +10,9 @@ namespace Warehouse.Core.ViewModels.Lists;
 
 /// <summary>
 /// My pick lists (FLOWS.md › Picking, steps 1 and 2): the Mine and Unassigned tabs, refetched on every
-/// visit and on pull to refresh, claiming from Unassigned, and opening a list of your own.
+/// visit and on pull to refresh, claiming from Unassigned, and opening a list of your own. It also offers
+/// any action Suki never answered, e.g. a pick sent just before the app was killed (ARCHITECTURE.md › Local
+/// storage): Retry sends it again with its saved key, and it is never sent without asking.
 /// </summary>
 public sealed partial class MyPickListsViewModel : ObservableObject
 {
@@ -18,10 +21,12 @@ public sealed partial class MyPickListsViewModel : ObservableObject
     private readonly INavigator _navigator;
     private readonly IDialogs _dialogs;
     private readonly Workplace _workplace;
+    private readonly IdempotentAction _actions;
 
-    public MyPickListsViewModel(IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs, Workplace workplace)
+    public MyPickListsViewModel(IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs, Workplace workplace, IdempotentAction actions)
     {
         _workplace = workplace;
+        _actions = actions;
         _auth = auth;
         _lists = lists;
         _navigator = navigator;
@@ -55,14 +60,43 @@ public sealed partial class MyPickListsViewModel : ObservableObject
 
     /// <summary>Why the last claim didn't go through.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClaimRetryMessage), nameof(ClaimErrorMessage))]
     public partial string? ClaimError { get; set; }
 
     /// <summary>The claim that Retry sends again, with the same key.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ClaimRetryText))]
+    [NotifyPropertyChangedFor(nameof(ClaimRetryText), nameof(ClaimRetryMessage), nameof(ClaimErrorMessage))]
     public partial PickListRow? PendingClaim { get; set; }
 
     public string? ClaimRetryText => PendingClaim is null ? null : "Retry";
+
+    /// <summary>The retry banner (warning colours): the claim's key is kept, Retry is safe.</summary>
+    public string? ClaimRetryMessage => PendingClaim is null ? null : ClaimError;
+
+    /// <summary>The error banner: a definite no.</summary>
+    public string? ClaimErrorMessage => PendingClaim is null ? ClaimError : null;
+
+    /// <summary>The oldest action Suki never answered, offered again until it is sent or discarded.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnconfirmedText), nameof(UnconfirmedRetryText), nameof(UnconfirmedDiscardText))]
+    public partial PendingAction? Unconfirmed { get; set; }
+
+    /// <summary>Set when Retry on an unconfirmed action found no connection again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnconfirmedText))]
+    public partial bool UnconfirmedStillOffline { get; set; }
+
+    public string? UnconfirmedText => Unconfirmed is { } action
+        ? (UnconfirmedStillOffline ? "Still no connection. " : "") + $"Suki hasn't confirmed {action.Label}. Tap Retry; it won't double-count."
+        : null;
+
+    public string? UnconfirmedRetryText => Unconfirmed is null ? null : "Retry";
+
+    public string? UnconfirmedDiscardText => Unconfirmed is null ? null : "Discard";
+
+    /// <summary>Suki's definite no to an unconfirmed action sent again: it's over, and here's why.</summary>
+    [ObservableProperty]
+    public partial string? UnconfirmedError { get; set; }
 
     /// <summary>Each time the screen appears: who is signed in (once) and the current tab, fresh.</summary>
     [RelayCommand]
@@ -81,7 +115,94 @@ public sealed partial class MyPickListsViewModel : ObservableObject
             }
         }
 
+        await LoadUnconfirmedAsync(cancellationToken);
         await Current.RefreshAsync(cancellationToken);
+    }
+
+    /// <summary>Sends the unconfirmed action again with its saved key, then reopens its pick list.</summary>
+    [RelayCommand]
+    private async Task RetryUnconfirmedAsync()
+    {
+        if (Unconfirmed is not { } action)
+        {
+            return;
+        }
+
+        Notice = null;
+        UnconfirmedError = null;
+        var result = await _lists.ResendAsync(action);
+        if (result.Succeeded)
+        {
+            UnconfirmedStillOffline = false;
+            Notice = $"Suki has confirmed {action.Label}.";
+            await LoadUnconfirmedAsync(CancellationToken.None);
+            if (result.Value is { ListId: { } listId })
+            {
+                await _navigator.GoToAsync(Routes.PickList(listId));
+            }
+            else
+            {
+                await SelectAsync(Mine, CancellationToken.None);
+            }
+
+            return;
+        }
+
+        var problem = result.Problem!;
+        if (problem.Class == ErrorClass.Transient)
+        {
+            UnconfirmedStillOffline = true;
+            return;
+        }
+
+        if (problem.Class == ErrorClass.Auth)
+        {
+            return; // login, then back here; the action keeps its key
+        }
+
+        // A definite no: the action is over (IdempotentAction dropped it). Say why, offer the next.
+        UnconfirmedError = problem.Class == ErrorClass.Gone
+            ? $"Suki didn't take {action.Label}: the list was reassigned or cancelled."
+            : $"Suki didn't take {action.Label}: {problem.UserMessage}";
+        await LoadUnconfirmedAsync(CancellationToken.None);
+        await Current.RefreshAsync(CancellationToken.None);
+    }
+
+    /// <summary>Asks first: discarding doesn't undo anything Suki already recorded.</summary>
+    [RelayCommand]
+    private async Task DiscardUnconfirmedAsync()
+    {
+        if (Unconfirmed is not { } action)
+        {
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync(
+            "Discard it?",
+            $"The app stops offering {action.Label}. If Suki recorded it before the connection dropped, it stays recorded; open the list to check.",
+            "Discard",
+            "Keep it"))
+        {
+            return;
+        }
+
+        await _actions.DiscardAsync(action.Scope);
+        UnconfirmedError = null;
+        await LoadUnconfirmedAsync(CancellationToken.None);
+    }
+
+    private async Task LoadUnconfirmedAsync(CancellationToken cancellationToken)
+    {
+        var waiting = await _actions.UnconfirmedAsync(cancellationToken);
+
+        // A claim that just failed on this screen has its own Retry; don't offer it twice.
+        var next = waiting.FirstOrDefault(a => PendingClaim is not { } claim || a.Scope != $"claim:{claim.List.Id}");
+        if (next?.Scope != Unconfirmed?.Scope)
+        {
+            UnconfirmedStillOffline = false;
+        }
+
+        Unconfirmed = next;
     }
 
     [RelayCommand]
@@ -127,7 +248,7 @@ public sealed partial class MyPickListsViewModel : ObservableObject
         Notice = null;
         ClaimError = null;
         var order = row.List.OrderNumber;
-        var result = await _lists.ClaimAsync(row.List.Id);
+        var result = await _lists.ClaimAsync(row.List.Id, $"your claim on {order}");
 
         if (result.Succeeded)
         {
