@@ -15,6 +15,7 @@ namespace Warehouse.Core.Tests.PickLists;
 /// keeps its key on disk, so after the app is killed the lists screen offers it again, never sends it
 /// without asking, and Retry sends the same key.
 /// </summary>
+[Collection(SqliteFiles.Collection)]
 public sealed class PendingActionTests : IDisposable
 {
     private const string Line1 = "4900000001";

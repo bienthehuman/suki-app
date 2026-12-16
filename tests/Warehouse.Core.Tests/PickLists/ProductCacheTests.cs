@@ -16,6 +16,7 @@ namespace Warehouse.Core.Tests.PickLists;
 /// Slice 2B.3: the product cache, which names a wrong item ("that is RICE-205"), and the shift's scan history
 /// (ARCHITECTURE.md › Local storage).
 /// </summary>
+[Collection(SqliteFiles.Collection)]
 public sealed class ProductCacheTests : IDisposable
 {
     private const string Line1 = "4900000001";
@@ -24,9 +25,11 @@ public sealed class ProductCacheTests : IDisposable
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"warehouse-{Guid.NewGuid():N}.db3");
 
-    // The stores are closed by their `await using`. SQLite's ResetPool would also close the connections of
-    // other test classes running in parallel.
-    public void Dispose() => File.Delete(_path);
+    public void Dispose()
+    {
+        SQLite.SQLiteAsyncConnection.ResetPool();
+        File.Delete(_path);
+    }
 
     [Fact]
     public async Task My_pick_lists_fetches_every_product_once_per_launch_page_by_page()
