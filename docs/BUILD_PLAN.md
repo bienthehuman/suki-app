@@ -21,7 +21,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | S1 | Device tokens expire 12 hours after they're issued (one shift), replacing the 30-day idle rule for device tokens. RBAC.md updated | 1.4 (test 5) | With no expiry in a shift, a 401 mid-session never happens for real (decision W3) | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
 | S2 | A request ID on every response (`X-Request-Id`), in the problem body as `instance` on 5xx, and in the log line | 2C | The Bug class needs an error ID to match a crash report to the server log | Not started |
 | S3 | A test-only middleware that drops the connection after a response is committed, when `APP_ENV` is `local` or `demo` and the request carries `X-Test-Drop-Response: 1` | 2A.1 (test 6) | Shows the two projects' guarantees working together, on demand | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
-| S4 | An optional `source` on the pick body (`camera`, `wedge`, `manual`; default `camera`), stored on the line and in the audit row | 2B.2 | Supervisors can see how often labels are keyed by hand (decision W19) | Not started |
+| S4 | An optional `source` on the pick body (`camera`, `wedge`, `manual`; default `camera`), stored on the line and in the audit row | 2B.2 | Supervisors can see how often labels are keyed by hand (decision W19) | bienthehuman/suki (slice 3.4), API 0.24.0 |
 
 ## Phase 0: Foundation
 
@@ -60,7 +60,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | Batch | Slices |
 |---|---|
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
-| 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3** Product cache and scan history. **2B.4** Cycle counts; **test 9** in the journey |
+| 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3** Product cache and scan history. **2B.4** Cycle counts; **test 9** in the journey |
 | 2C Polish | Theme switch, accessibility labels and a TalkBack and Accessibility Insights pass, 200% text, background restore, Sentry with Suki's request ID (S2), sound and vibration settings |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
 
@@ -112,6 +112,9 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W25 | The screen on view fetches again on return from the background from 2A.2, not 2C | RELIABILITY | It's the stale-data rule, and cheap: a lifecycle event in Core. 2C keeps restoring the place after the process was ended |
 | W26 | The two panes are the pick list and its open line (not the lists and a pick list) | FLOWS, DESIGN_SYSTEM | A station works through one order at a time: the lines stay in view while each is picked, and Pack sits under them. The detail is the same `PickLineViewModel` and form as the phone's line screen (ADR 0002) |
 | W27 | After a 401 on a wide window, login brings the worker back to the list with the line as its own screen, not in the pane | ARCHITECTURE | The place is rebuilt from routes (1.4), which don't know about panes. Rare at a station, and nothing is lost; worth revisiting with 2C's restore |
+| W28 | The wedge reads every key the window gets (Android's `DispatchKeyEvent`, Windows' `PreviewKeyDown` and `CharacterReceived`), not a hidden, always-focused `Entry` | FLOWS, ARCHITECTURE | A hidden field fights the barcode and quantity fields for focus and loses it on any tap; at the window level a scan works whatever has focus (test 8). A scan typed into a focused field still lands there too, but the scan replaces the field's text |
+| W29 | Windows stations stay silent: no beep from the app | DESIGN_SYSTEM | The USB scanner beeps on every read, and the flash and the words say match or wrong item. A sound for a wrong item can come with 2C's sound settings |
+| W30 | A pick saved before 2B.2 is sent again without a source, so Suki replays it under its key; every new pick sends one | RELIABILITY | Suki checks a replayed key's body: the same key with a source added would be refused, and the pick left unconfirmed |
 
 ## Phase 0 baseline checklist
 

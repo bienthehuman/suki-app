@@ -4,8 +4,8 @@ namespace Warehouse.App.Adapters;
 
 /// <summary>
 /// Scan feedback a worker can't miss (DESIGN_SYSTEM.md › Scan feedback): a beep and a vibration with every
-/// flash. Android's tone generator gives the beeps; Windows stations have no camera, so they stay silent
-/// until the wedge scanner (2B.2). A device without a vibrator just beeps.
+/// flash. Android's tone generator gives the beeps. Windows stations stay silent: their USB scanner beeps on
+/// each read, and the flash says match or wrong item (decision W29). A device without a vibrator just beeps.
 /// </summary>
 public sealed class DeviceFeedback(IVibration vibration) : IFeedback
 {

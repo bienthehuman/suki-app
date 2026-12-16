@@ -36,6 +36,7 @@ public static class CoreServices
         services.TryAddSingleton<IScreenAwake, NoScreenAwake>();
         services.AddSingleton<KeepAwake>();
         services.AddSingleton<AppLifecycle>();
+        services.AddSingleton<KeyboardWedge>();
         services.TryAddSingleton<IBarcodeSource, NoBarcodeSource>();
         services.TryAddSingleton<IFeedback, NoFeedback>();
         services.AddTransient<LoginViewModel>();

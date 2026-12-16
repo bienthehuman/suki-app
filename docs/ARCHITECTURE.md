@@ -46,7 +46,7 @@ WarehouseApp.slnx
 | Interface in Core | Android / Windows adapter in App | Test double |
 |---|---|---|
 | `ITokenStore` | `SecureStorage` (Keystore / DPAPI) | In-memory |
-| `IBarcodeSource` | The camera scanner page (`CameraBarcodeSource`), asking for the permission first. Windows has none (`NoBarcodeSource`, decision W13). The wedge (2B.2) and typed codes feed the ViewModels' `Receive` directly | Answers from a queue |
+| `IBarcodeSource` | The camera scanner page (`CameraBarcodeSource`), asking for the permission first. Windows has none (`NoBarcodeSource`, decision W13). The wedge (`KeyboardWedge`, fed every key by `MainActivity` on Android and `WedgeKeys` on Windows) and typed codes feed the ViewModels' `Receive` directly | Answers from a queue |
 | `INavigator` | Shell routes (`ShellNavigator`) | Records the routes |
 | `IDialogs` | The confirm sheet (a platform alert for now) | Answers as told, records the question |
 | `ISessionExpiry` | None: Core's `SessionResume` keeps the screen (`Workplace`) and goes to `//login` through `INavigator`, which skips it if login is already showing | The real one, on the recording navigator |
