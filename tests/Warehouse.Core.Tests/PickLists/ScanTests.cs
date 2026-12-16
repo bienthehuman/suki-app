@@ -50,7 +50,7 @@ public sealed class ScanTests
         Assert.Equal(4, line.Quantity);
 
         await line.ConfirmPickCommand.ExecuteAsync(null);
-        Assert.Equal("""{"barcode":"4900000001","qty":4}""", app.Suki.Sent[^1].Body);
+        Assert.Equal("""{"barcode":"4900000001","qty":4,"source":"camera"}""", app.Suki.Sent[^1].Body);
     }
 
     [Fact]
@@ -122,14 +122,14 @@ public sealed class ScanTests
 
         await list.ScanCommand.ExecuteAsync(null);
 
-        Assert.Equal(["line?id=5&line=52&code=4900000002"], app.Navigator.Routes);
+        Assert.Equal(["line?id=5&line=52&code=4900000002&source=Camera"], app.Navigator.Routes);
         Assert.Equal(["match"], app.Feedback.Calls);
 
         // The line screen, opened by that route: matched already, without a second beep.
         var line = app.Get<PickLineViewModel>();
         line.ListId = 5;
         line.LineId = 52;
-        line.ScannedCode = "4900000002";
+        line.Scanned = new Scan("4900000002", ScanSource.Camera);
         await line.AppearCommand.ExecuteAsync(null);
 
         Assert.True(line.CanConfirm);

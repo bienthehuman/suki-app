@@ -1,3 +1,4 @@
+using Warehouse.Core.Navigation;
 using Warehouse.Core.ViewModels.Picking;
 
 namespace Warehouse.App.Views;
@@ -18,7 +19,7 @@ public partial class PickLinePage : ContentPage, IQueryAttributable
     {
         _viewModel.ListId = RouteQuery.Int(query, "id");
         _viewModel.LineId = RouteQuery.Int(query, "line");
-        _viewModel.ScannedCode = RouteQuery.Text(query, "code");
+        _viewModel.Scanned = Routes.ScanFrom(RouteQuery.Text(query, "code"), RouteQuery.Text(query, "source"));
     }
 
     /// <summary>Fetched on every visit (FLOWS.md › Stale data).</summary>

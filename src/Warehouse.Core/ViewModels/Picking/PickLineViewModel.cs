@@ -12,14 +12,19 @@ namespace Warehouse.Core.ViewModels.Picking;
 /// <summary>
 /// The pick line screen (FLOWS.md › Picking, steps 5 and 6): check the barcode, set the quantity, Confirm
 /// pick. The app checks the code first so a wrong item costs no request, but the line counts as picked
-/// only when Suki says so. Unpick is the correction. The barcode is scanned with the camera, or typed.
+/// only when Suki says so. Unpick is the correction. The barcode is scanned with the camera or a keyboard
+/// wedge, or typed, and Suki is told which (S4).
 /// </summary>
 public sealed partial class PickLineViewModel(
     IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback, Workplace workplace,
-    AppLifecycle lifecycle)
+    AppLifecycle lifecycle, KeyboardWedge wedge)
     : ObservableObject
 {
     private IDisposable? _awake;
+    private IDisposable? _wedge;
+
+    /// <summary>How the matched barcode was scanned, sent with Confirm pick.</summary>
+    private ScanSource? _source;
     private Func<Task>? _retry;
 
     /// <summary>From the route: <c>line?id=</c>.</summary>
@@ -29,10 +34,10 @@ public sealed partial class PickLineViewModel(
     public int LineId { get; set; }
 
     /// <summary>
-    /// From the route, when a scan on the list screen opened this line: <c>line?code=</c>. It already
-    /// matched there, with its feedback, so the line opens ready to confirm.
+    /// From the route, when a scan on the list screen opened this line: <c>line?code=&amp;source=</c>. It
+    /// already matched there, with its feedback, so the line opens ready to confirm.
     /// </summary>
-    public string? ScannedCode { get; set; }
+    public Scan? Scanned { get; set; }
 
     /// <summary>
     /// Set when this line is the detail pane beside its list (two panes): Next line opens the next line
@@ -169,6 +174,17 @@ public sealed partial class PickLineViewModel(
         _awake ??= keepAwake.Hold();
         lifecycle.Resumed -= OnResumed;
         lifecycle.Resumed += OnResumed;
+
+        // In the detail pane the list beside it takes the wedge's scans, and hands this line its own.
+        if (OpenLine is null)
+        {
+            _wedge ??= wedge.Listen(scan =>
+            {
+                Receive(scan);
+                return Task.CompletedTask;
+            });
+        }
+
         await LoadAsync(cancellationToken);
     }
 
@@ -177,6 +193,8 @@ public sealed partial class PickLineViewModel(
     {
         _awake?.Dispose();
         _awake = null;
+        _wedge?.Dispose();
+        _wedge = null;
         lifecycle.Resumed -= OnResumed;
     }
 
@@ -242,9 +260,15 @@ public sealed partial class PickLineViewModel(
     /// A code from any source (FLOWS.md › Picking, step 5). A match sets the quantity to what is left
     /// (decision W5); a wrong item says so, with red feedback, and sends nothing (test 3).
     /// </summary>
-    public void Receive(Scan scan) => Check(scan.Code, withFeedback: true);
+    public void Receive(Scan scan)
+    {
+        if (!IsSending)
+        {
+            Check(scan, withFeedback: true);
+        }
+    }
 
-    private void Check(string code, bool withFeedback)
+    private void Check(Scan scan, bool withFeedback)
     {
         Notice = null;
         if (Line is not { } line || line.IsDone)
@@ -252,6 +276,7 @@ public sealed partial class PickLineViewModel(
             return;
         }
 
+        var code = scan.Code;
         Barcode = code.Trim();
         if (!line.Matches(code))
         {
@@ -268,6 +293,7 @@ public sealed partial class PickLineViewModel(
         }
 
         IsMatched = true;
+        _source = scan.Source;
         ScanFailed = false;
         ScanMessage = $"{line.Sku} ✓";
         Quantity = line.Left;
@@ -306,8 +332,9 @@ public sealed partial class PickLineViewModel(
 
         var barcode = Barcode!;
         var qty = Quantity;
+        var source = _source;
         var label = $"the pick of {qty} {line.Unit} of {line.Sku} for {List!.OrderNumber}";
-        await SendAsync(() => lists.PickAsync(ListId, line.Id, barcode, qty, label), ConfirmPickAsync, picked =>
+        await SendAsync(() => lists.PickAsync(ListId, line.Id, barcode, qty, source, label), ConfirmPickAsync, picked =>
         {
             var now = picked.Line(LineId);
             Notice = now is null ? null : $"Picked {now.QtyPicked} of {now.QtyToPick}";
@@ -393,10 +420,10 @@ public sealed partial class PickLineViewModel(
             {
                 Gone = "This line is no longer on the list.";
             }
-            else if (ScannedCode is { } code)
+            else if (Scanned is { } scan)
             {
-                ScannedCode = null; // once: a later visit starts from the line as Suki has it
-                Check(code, withFeedback: false);
+                Scanned = null; // once: a later visit starts from the line as Suki has it
+                Check(scan, withFeedback: false);
             }
         }
         catch (ApiProblemException e) when (e.Class == ErrorClass.Transient)

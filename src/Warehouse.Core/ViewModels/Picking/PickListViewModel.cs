@@ -24,9 +24,11 @@ public sealed partial class PickListViewModel(
     IFeedback feedback,
     Workplace workplace,
     AppLifecycle lifecycle,
+    KeyboardWedge wedge,
     Func<PickLineViewModel> newLine) : ObservableObject
 {
     private IDisposable? _awake;
+    private IDisposable? _wedge;
     private Func<Task>? _retry;
 
     /// <summary>The page flashes the whole screen for each scan.</summary>
@@ -135,6 +137,7 @@ public sealed partial class PickListViewModel(
         _awake ??= keepAwake.Hold();
         lifecycle.Resumed -= OnResumed;
         lifecycle.Resumed += OnResumed;
+        _wedge ??= wedge.Listen(ReceiveWedgeAsync);
         await LoadAsync(cancellationToken);
     }
 
@@ -143,8 +146,30 @@ public sealed partial class PickListViewModel(
     {
         _awake?.Dispose();
         _awake = null;
+        _wedge?.Dispose();
+        _wedge = null;
         lifecycle.Resumed -= OnResumed;
         CloseDetail();
+    }
+
+    /// <summary>
+    /// A wedge scan (test 8). With a line open beside the list, a code for that line is checked there, ready
+    /// to confirm; any other code opens its own line, as a scan on the list does.
+    /// </summary>
+    private Task ReceiveWedgeAsync(Scan scan)
+    {
+        if (List is null || IsGone)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Detail is { Line: { IsDone: false } line } detail && line.Matches(scan.Code))
+        {
+            detail.Receive(scan);
+            return Task.CompletedTask;
+        }
+
+        return ReceiveAsync(scan);
     }
 
     /// <summary>Back from the background: what's true now, unless an action is on its way.</summary>
@@ -185,14 +210,14 @@ public sealed partial class PickListViewModel(
     }
 
     /// <summary>
-    /// Opens a line: in the detail pane with two panes, else on its own screen. <paramref name="code"/> is
+    /// Opens a line: in the detail pane with two panes, else on its own screen. <paramref name="scan"/> is
     /// a code already scanned and matched on this screen, so the line opens ready to confirm.
     /// </summary>
-    public async Task OpenLineAsync(int lineId, string? code = null)
+    public async Task OpenLineAsync(int lineId, Scan? scan = null)
     {
         if (!IsTwoPane)
         {
-            await navigator.GoToAsync(Routes.PickLine(ListId, lineId, code));
+            await navigator.GoToAsync(Routes.PickLine(ListId, lineId, scan));
             return;
         }
 
@@ -200,7 +225,7 @@ public sealed partial class PickListViewModel(
         var detail = newLine();
         detail.ListId = ListId;
         detail.LineId = lineId;
-        detail.ScannedCode = code;
+        detail.Scanned = scan;
         detail.OpenLine = id => OpenLineAsync(id);
         detail.Close = () =>
         {
@@ -434,7 +459,7 @@ public sealed partial class PickListViewModel(
 
         feedback.Match();
         Flashed?.Invoke(this, ScanFlash.Match);
-        await OpenLineAsync(match.Id, scan.Code.Trim());
+        await OpenLineAsync(match.Id, scan with { Code = scan.Code.Trim() });
     }
 
     private async Task LoadAsync(CancellationToken cancellationToken)

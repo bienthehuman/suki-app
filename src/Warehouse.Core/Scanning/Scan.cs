@@ -1,6 +1,6 @@
 namespace Warehouse.Core.Scanning;
 
-/// <summary>Where a code came from (FLOWS.md › Scanning sources). Sent to Suki once S4 lands (2B.2).</summary>
+/// <summary>Where a code came from (FLOWS.md › Scanning sources). Sent to Suki with the pick (S4, decision W19).</summary>
 public enum ScanSource
 {
     Camera,

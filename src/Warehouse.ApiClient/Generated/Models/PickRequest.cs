@@ -24,6 +24,8 @@ namespace Warehouse.ApiClient.Models
 #endif
         /// <summary>The qty property</summary>
         public int? Qty { get; set; }
+        /// <summary>How the barcode was scanned (S4); camera when left out.</summary>
+        public global::Warehouse.ApiClient.Models.PickSource? Source { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Warehouse.ApiClient.Models.PickRequest"/> and sets the default values.
         /// </summary>
@@ -51,6 +53,7 @@ namespace Warehouse.ApiClient.Models
             {
                 { "barcode", n => { Barcode = n.GetStringValue(); } },
                 { "qty", n => { Qty = n.GetIntValue(); } },
+                { "source", n => { Source = n.GetEnumValue<global::Warehouse.ApiClient.Models.PickSource>(); } },
             };
         }
         /// <summary>
@@ -62,6 +65,7 @@ namespace Warehouse.ApiClient.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("barcode", Barcode);
             writer.WriteIntValue("qty", Qty);
+            writer.WriteEnumValue<global::Warehouse.ApiClient.Models.PickSource>("source", Source);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

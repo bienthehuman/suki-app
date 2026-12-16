@@ -1,5 +1,6 @@
 using Warehouse.Core.Actions;
 using Warehouse.Core.Navigation;
+using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.PickLists;
 
@@ -19,9 +20,10 @@ public interface IPickListService
 
     /// <summary>
     /// Records <paramref name="qty"/> more picked on a line. The same barcode and quantity after a dropped
-    /// answer reuse the key, so Suki counts them once; a changed quantity is a new action.
+    /// answer reuse the key, so Suki counts them once; a changed quantity is a new action. The source says
+    /// how the barcode was scanned (Suki S4); null sends none, as a pick saved before 2B.2 was sent.
     /// </summary>
-    Task<ActionResult<PickList>> PickAsync(int listId, int lineId, string barcode, int qty, string? label = null, CancellationToken cancellationToken = default);
+    Task<ActionResult<PickList>> PickAsync(int listId, int lineId, string barcode, int qty, ScanSource? source, string? label = null, CancellationToken cancellationToken = default);
 
     /// <summary>Puts a line back to nothing picked (the correction for a pick, FLOWS.md › Correction paths).</summary>
     Task<ActionResult<PickList>> UnpickAsync(int listId, int lineId, string? label = null, CancellationToken cancellationToken = default);

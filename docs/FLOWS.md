@@ -75,13 +75,13 @@ Unpick, unpack and logout use the confirm sheet. Unpick and unpack carry their o
 
 ## Scanning sources
 
-All three become a `Scan` (the code and its source) handed to the picking ViewModel's `Receive`, so it doesn't know which one fired. The camera is `IBarcodeSource`, asked for one code at a time; the wedge (2B.2) will push its scans the same way. Every scan, typed ones included, gets the same flash, beep and vibration.
+All three become a `Scan` (the code and its source) handed to the picking ViewModel's `Receive`, so it doesn't know which one fired. The camera is `IBarcodeSource`, asked for one code at a time; the wedge is `KeyboardWedge`, which pushes its scans to the screen on view. Every scan, typed ones included, gets the same flash, beep and vibration. Confirm pick sends the source of the scan that matched (`camera`, `wedge` or `manual`), and Suki keeps it on the line and in its audit log (S4, decision W19).
 
 | Source | Stage | How it works |
 |---|---|---|
 | Camera | PoC | Full-screen scan page, returns the first code read, beep and vibration |
-| Keyboard wedge | v1 | Rugged handhelds and USB scanners "type" the code and press Enter. A hidden, always-focused `Entry` collects the characters and emits a scan on Enter. Characters arriving slower than 50 ms apart are treated as typing, not a scan (test 8) |
-| Manual entry | PoC | For damaged labels. Logged with source `manual` in the scan log and, once Suki change S4 lands, on the server so supervisors can see how often it happens (decision W19) |
+| Keyboard wedge | v1 | Rugged handhelds and USB scanners "type" the code and press Enter. Every key the window gets goes to `KeyboardWedge` first, whatever has focus: `MainActivity.DispatchKeyEvent` on Android, the window's `PreviewKeyDown` and `CharacterReceived` on Windows (decision W28). At least 4 characters, each within 50 ms of the last, then Enter, is a scan; slower is a person typing, and passes through untouched (test 8). The Enter that ends a scan is swallowed, so it doesn't also press the focused button. The last picking screen to appear takes the scans: the list opens the line a code belongs to, as a camera scan there does; the line screen checks it. With two panes the list takes them, checks a code for the open line in the pane, and opens any other code's line there |
+| Manual entry | PoC | For damaged labels. Sent to Suki with source `manual` (S4), so supervisors can see how often it happens (decision W19), and kept in the scan log from 2B.3 |
 
 ## Cycle count (v1)
 

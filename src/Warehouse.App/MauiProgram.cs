@@ -1,5 +1,8 @@
 using BarcodeScanning;
 using Microsoft.Extensions.Logging;
+#if WINDOWS
+using Microsoft.Maui.LifecycleEvents;
+#endif
 using Warehouse.App.Adapters;
 using Warehouse.App.Views;
 using Warehouse.Core;
@@ -27,6 +30,12 @@ public static class MauiProgram
                 fonts.AddFont("AtkinsonHyperlegibleNext-SemiBold.ttf", "AtkinsonSemiBold");
                 fonts.AddFont("AtkinsonHyperlegibleNext-Bold.ttf", "AtkinsonBold");
             });
+
+#if WINDOWS
+        // A station's USB scanner types into the window (FLOWS.md › Scanning sources). Android's keys come
+        // through MainActivity.DispatchKeyEvent.
+        builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(WedgeKeys.Attach)));
+#endif
 
         var services = builder.Services;
 

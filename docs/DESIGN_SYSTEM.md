@@ -69,7 +69,7 @@ Sizes scale with the system font setting; layouts are tested at 200%.
 | Not in the catalog | `Danger` flash | Two low beeps | 2 long pulses | "Unknown barcode" |
 | Server confirmed | Line turns `AccentSoft` with a check | None | None | "Picked 6 of 6" |
 
-Sound and vibration have switches in settings (2C). The flash is a solid colour shown and hidden, with no animation, so it needs no reduced-motion variant; the text on the page says the same thing. Until the product cache (2B.3) the app can't name the item that was scanned, so a wrong item says "Wrong item: that barcode isn't SKU-101." The beeps come from Android's tone generator: a short beep for a match, its low negative-acknowledge tone twice for a wrong item. Windows stations stay silent until the wedge scanner (2B.2).
+Sound and vibration have switches in settings (2C). The flash is a solid colour shown and hidden, with no animation, so it needs no reduced-motion variant; the text on the page says the same thing. Until the product cache (2B.3) the app can't name the item that was scanned, so a wrong item says "Wrong item: that barcode isn't SKU-101." The beeps come from Android's tone generator: a short beep for a match, its low negative-acknowledge tone twice for a wrong item. Windows stations stay silent: the USB scanner beeps on each read, and the flash and the words say match or wrong item (decision W29).
 
 ## Components
 
@@ -82,7 +82,6 @@ Sound and vibration have switches in settings (2C). The flash is a solid colour 
 | Toast | Brief confirmations only. Errors are banners, never toasts that vanish |
 | Retry banner | Warning colours. "No connection. Tap Retry; it won't double-count." with a **Retry** button. On My pick lists, for an action Suki never answered: "Suki hasn't confirmed {the action}. Tap Retry; it won't double-count." with **Retry** and a quieter **Discard** (the banner's second action, a link button) |
 | Confirm sheet | For pack, unpack, unpick and logout. Names the thing it acts on |
-| Scan field | The hidden, always-focused `Entry` for wedge scanners, with a visible "Ready to scan" hint |
 | Empty state | One sentence on what belongs here, and the action that fills it |
 
 ## UX states
