@@ -12,7 +12,7 @@
 | Pick line | PoC | `//lists/pick/line?id=&line=` | The line to pick: big SKU and quantity left, barcode (typed in 1.2, scanned from 1.3), stepper, Confirm pick, Unpick. A done line offers **Next line** (the next one still to pick, replacing this screen so Back returns to the list) or **Back to the list** |
 | Scanner | PoC | modal | Full-screen camera; returns the first code it reads |
 | Pack confirmation | PoC | sheet | "Pack order SO-2026-000123? 4 lines, 38 units." |
-| Cycle count | v1 | `//count` | Scan a product, enter the counted quantity, add more, submit the count |
+| Cycle count | v1 (2B.4) | `//lists/count` | Scan or type each product, set the counted quantity, submit the count. Opened from **Cycle count** in My pick lists' toolbar (decision W35) |
 | Scan history | v1 (2B.3) | `//lists/history` | This shift's scans on the device, newest first: the time, what came of the scan ("Wrong item for SKU-2 on SO-5: RICE-205, Rice 25 kg"), the code and how it was scanned, with a word for match or check. A count above: "12 scans this shift, 2 wrong items." Opened from **Scan history** in My pick lists' toolbar (decision W32) |
 | Settings | v1 | `//settings` | Server address, theme, sound, vibration, sign out, version (2C) |
 | Style guide | 0.5, Debug only | `styleguide` | Tokens, type, components, UX states, with a light/dark switch. Opened from a Debug-only link on the login screen |
@@ -86,10 +86,12 @@ All three become a `Scan` (the code and its source) handed to the picking ViewMo
 
 ## Cycle count (v1)
 
-1. Open Cycle count. Scan a product (or search by SKU). The product is looked up in the cache, then `GET /products/by-barcode/{code}`.
-2. Enter the counted quantity. Repeat for more products; scanning a product already in the count adds to it.
-3. Review the list, then **Submit count**: `POST /stock-counts` with a key. Suki posts `count` movements for the differences only (test 9).
-4. 409 `count-below-reserved`: a counted quantity would leave less on hand than is reserved. Show the lines; a manager resolves it (Suki D4).
+1. Open Cycle count. Scan a product with the camera or a wedge scanner, or type its barcode or SKU. The product is looked up in the cache, then `GET /products/by-barcode/{code}`. A code Suki has no product for adds nothing, flashes and says so; offline, it says the code couldn't be looked up.
+2. The product joins the count with 1, on top. Scanning it again adds 1; the stepper or the field sets the number for a full box, and 0 is a count (an empty bin). **Remove** drops a product. It is a blind count: the screen never shows what Suki expects (decision W37).
+3. **Submit count** shows the totals ("3 products, 41 units") and asks first, then sends `POST /stock-counts` with a key, every line at once. Suki posts `count` movements for the differences only (test 9), and the screen says what it recorded: "Counted 2 products. Suki recorded 1 difference: RICE-101 +2." A count that matches everything says nothing changed. The count is then cleared for the next shelf.
+4. No connection: the retry banner, and the count stays on screen. Retry sends the same lines with the same key. If the app is killed first, My pick lists offers it like any unconfirmed action.
+5. 409 `count-below-reserved`: a counted quantity is below what orders have reserved. Nothing is recorded. Each such line says "4 reserved for SO-2026-000123, more than the 1 counted."; recount it, or a manager resolves it (Suki D4). Changing the line clears its message.
+6. Each scan goes in the shift's scan history: "Counted RICE-101: 3 so far", or why it wasn't.
 
 ## Stale data
 

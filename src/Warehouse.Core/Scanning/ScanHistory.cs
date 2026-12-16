@@ -21,6 +21,12 @@ public enum ScanOutcome
 
     /// <summary>Not a scan: an action Suki never confirmed, dropped after 12 hours (decision W23).</summary>
     Dropped,
+
+    /// <summary>On a cycle count, a product added or counted once more (2B.4).</summary>
+    Counted,
+
+    /// <summary>On a cycle count, a code Suki has no product for, or couldn't be asked about.</summary>
+    NotFound,
 }
 
 /// <summary>One row of the scan log: when, what, how it was scanned, and what came of it, in the worker's words.</summary>
@@ -28,7 +34,7 @@ public sealed record ScanRecord(DateTimeOffset At, string Code, ScanSource? Sour
 
 /// <summary>
 /// The shift's scan history (ARCHITECTURE.md › Local storage, the <c>scan_log</c> table): every scan on the
-/// picking screens and what came of it, shown on the Scan history screen and wiped on sign-out. A wrong item
+/// picking and cycle count screens and what came of it, shown on the Scan history screen and wiped on sign-out. A wrong item
 /// is named from the <see cref="ProductCache"/>, asked of Suki if the cache doesn't know it.
 /// </summary>
 public sealed class ScanHistory(ILocalStore store, ProductCache products, TimeProvider time)
@@ -51,6 +57,12 @@ public sealed class ScanHistory(ILocalStore store, ProductCache products, TimePr
         await AddAsync(scan, ScanOutcome.NotOnList, $"Not on {order}: {Describe(lookup)}").ConfigureAwait(false);
         return lookup;
     }
+
+    public Task CountedAsync(Scan scan, Product product, int qty) =>
+        AddAsync(scan, ScanOutcome.Counted, $"Counted {product.Sku}: {qty} so far");
+
+    public Task NotFoundAsync(Scan scan, ProductLookup lookup) =>
+        AddAsync(scan, ScanOutcome.NotFound, $"Cycle count: {Describe(lookup)}");
 
     public Task AlreadyPickedAsync(Scan scan, PickLine line, string order) =>
         AddAsync(scan, ScanOutcome.AlreadyPicked, $"{line.Sku} on {order} was already picked");

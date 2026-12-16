@@ -9,10 +9,12 @@ using Warehouse.Core.Platform;
 using Warehouse.Core.Products;
 using Warehouse.Core.Scanning;
 using Warehouse.Core.Settings;
+using Warehouse.Core.Stock;
 using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
 using Warehouse.Core.ViewModels.Picking;
 using Warehouse.Core.ViewModels.Scanning;
+using Warehouse.Core.ViewModels.Stock;
 
 namespace Warehouse.Core;
 
@@ -36,6 +38,7 @@ public static class CoreServices
         services.AddSingleton<ProductCache>();
         services.AddSingleton<ScanHistory>();
         services.AddSingleton<IdempotentAction>();
+        services.AddSingleton<IStockService, StockService>();
         services.AddSingleton<IPickListService, PickListService>();
         services.TryAddSingleton<IScreenAwake, NoScreenAwake>();
         services.AddSingleton<KeepAwake>();
@@ -48,6 +51,7 @@ public static class CoreServices
         services.AddTransient<PickListViewModel>();
         services.AddTransient<PickLineViewModel>();
         services.AddTransient<ScanHistoryViewModel>();
+        services.AddTransient<CycleCountViewModel>();
         services.AddTransient<Func<PickLineViewModel>>(sp => sp.GetRequiredService<PickLineViewModel>); // the detail pane
 
         return services;

@@ -19,6 +19,9 @@ public static class Routes
     /// <summary>The shift's scan history, pushed on top of the lists: <c>//lists/history</c>.</summary>
     public const string ScanHistory = "history";
 
+    /// <summary>Cycle count, pushed on top of the lists: <c>//lists/count</c>.</summary>
+    public const string CycleCount = "count";
+
     /// <summary>One screen back.</summary>
     public const string Back = "..";
 

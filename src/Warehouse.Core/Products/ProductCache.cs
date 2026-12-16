@@ -44,11 +44,16 @@ public sealed class ProductCache(Func<SukiClient> client, ILocalStore store) : I
     /// <summary>The cached product with this barcode, without a request. Null until <see cref="LoadAsync"/> has run.</summary>
     public Product? Find(string code) => _byBarcode?.GetValueOrDefault(Product.Key(code));
 
+    /// <summary>The cached product with this SKU, any case: a cycle count may type a SKU for a worn label.</summary>
+    public Product? FindBySku(string sku) =>
+        _byBarcode?.Values.FirstOrDefault(p => string.Equals(p.Sku, sku.Trim(), StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// The cached product, or else Suki's answer, which is cached. Never throws: without a connection it says so,
-    /// and the screen keeps its plainer message.
+    /// and the screen keeps its plainer message. <paramref name="withId"/> skips a cached product with no id
+    /// (cached before 2B.4), which a cycle count can't send.
     /// </summary>
-    public async Task<ProductLookup> LookUpAsync(string code, CancellationToken cancellationToken = default)
+    public async Task<ProductLookup> LookUpAsync(string code, bool withId = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -56,7 +61,7 @@ public sealed class ProductCache(Func<SukiClient> client, ILocalStore store) : I
         }
 
         await LoadAsync(cancellationToken).ConfigureAwait(false);
-        if (Find(code) is { } cached)
+        if (Find(code) is { } cached && (!withId || cached.Id > 0))
         {
             return ProductLookup.Found(cached);
         }

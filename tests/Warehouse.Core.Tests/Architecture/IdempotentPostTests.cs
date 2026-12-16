@@ -32,6 +32,18 @@ public sealed partial class IdempotentPostTests
     }
 
     [Fact]
+    public void The_rule_accepts_a_wrapped_post_with_a_type_argument()
+    {
+        const string wrapped = """
+            actions.RunAsync<IReadOnlyList<CountMovement>>(Scope, Body(lines), label, async (key, ct) =>
+            {
+                var posted = await client().StockCounts.PostAsync(body, config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key), ct);
+            """;
+
+        Assert.Equal(1, Wrapped().Count(wrapped));
+    }
+
+    [Fact]
     public void The_rule_finds_a_post_without_a_key()
     {
         const string bare = "await client().PickLists[id].Claim.PostAsync(cancellationToken: ct);";
@@ -44,6 +56,7 @@ public sealed partial class IdempotentPostTests
     private static partial Regex Post();
 
     // actions.RunAsync(..., async (key, ct) => { ... .PostAsync(config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key) ...
-    [GeneratedRegex(@"RunAsync\([^;]*?\(key, ct\) =>[\s\S]*?\.PostAsync\(\s*(?:[^;]*?,\s*)?config => config\.Headers\.Add\(SukiApi\.IdempotencyKeyHeader, key\)")]
+    // A type argument is allowed: actions.RunAsync<IReadOnlyList<CountMovement>>(...).
+    [GeneratedRegex(@"RunAsync(?:<[^(;]*?>)?\([^;]*?\(key, ct\) =>[\s\S]*?\.PostAsync\(\s*(?:[^;]*?,\s*)?config => config\.Headers\.Add\(SukiApi\.IdempotencyKeyHeader, key\)")]
     private static partial Regex Wrapped();
 }

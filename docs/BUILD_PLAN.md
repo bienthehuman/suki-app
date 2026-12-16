@@ -60,7 +60,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | Batch | Slices |
 |---|---|
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
-| 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4** Cycle counts; **test 9** in the journey |
+| 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4 ✓** Cycle counts; **test 9** in the journey |
 | 2C Polish | Theme switch, accessibility labels and a TalkBack and Accessibility Insights pass, 200% text, background restore, Sentry with Suki's request ID (S2), sound and vibration settings |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
 
@@ -119,6 +119,10 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W32 | Scan history is its own screen, from My pick lists' toolbar, not part of Settings | FLOWS | Settings arrives with 2C; the history is useful now. Settings can link to it then |
 | W33 | A wrong item flashes and says the plain message at once; the product's name replaces it when the cache or Suki has it | FLOWS, DESIGN_SYSTEM | Feedback must never wait on the network. From the cache the name is there before the screen redraws |
 | W34 | Scan history stays on the device and is never sent to Suki | ARCHITECTURE | Suki already has each pick's source (S4) in its audit log; the wrong scans are the worker's own aid, and wiped with the shift |
+| W35 | Cycle count opens from My pick lists' toolbar, at `//lists/count`, not a tab of its own | FLOWS | The app has one tab for now; a count is occasional work beside picking. A bottom tab can come with Settings in 2C if counts get frequent |
+| W36 | One count at a time (scope `count`): a new count replaces an unconfirmed one | RELIABILITY | Counts are absolute: an older count sent after a newer one would set the stock back. The unconfirmed one is still offered on My pick lists until then |
+| W37 | A blind count: the screen never shows Suki's on-hand quantity | FLOWS | Showing it invites counting to the number. Suki says the difference after Submit |
+| W38 | Scanning a product already in the count adds 1; the number is set by hand for a box | FLOWS | Matches counting item by item with a scanner; a box is typed once instead of scanned 24 times |
 
 ## Phase 0 baseline checklist
 

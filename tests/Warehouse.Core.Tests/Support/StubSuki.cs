@@ -128,7 +128,10 @@ public sealed class StubSuki : HttpMessageHandler
     }
 
     private static string ProductJson((string Barcode, string Sku, string Name) p) =>
-        $$"""{"id":1,"sku":"{{p.Sku}}","barcode":"{{p.Barcode}}","name":"{{p.Name}}","unit":"pc","is_active":true}""";
+        $$"""{"id":{{ProductId(p.Barcode)}},"sku":"{{p.Sku}}","barcode":"{{p.Barcode}}","name":"{{p.Name}}","unit":"pc","is_active":true}""";
+
+    /// <summary>A stub product's id: the last three digits of its barcode, e.g. 205 for 4800000205.</summary>
+    public static int ProductId(string barcode) => int.Parse(barcode[^3..], System.Globalization.CultureInfo.InvariantCulture);
 
     private static HttpResponseMessage Reply(HttpRequestMessage request, HttpStatusCode status, string json, string contentType = "application/json") =>
         new(status) { Content = new StringContent(json, Encoding.UTF8, contentType), RequestMessage = request };

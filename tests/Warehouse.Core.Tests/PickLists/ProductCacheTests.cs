@@ -248,6 +248,22 @@ public sealed class ProductCacheTests : IDisposable
         Assert.Empty(await reopened.ListScansAsync());
     }
 
+    [Fact]
+    public async Task Products_cached_before_counts_get_an_empty_id_column_and_keep_their_rows()
+    {
+        // The products table as slice 2B.3 made it, without the id a cycle count sends.
+        var old = new SQLite.SQLiteConnection(_path);
+        old.Execute("CREATE TABLE products (barcode varchar PRIMARY KEY NOT NULL, sku varchar, name varchar, unit varchar)");
+        old.Execute("INSERT INTO products (barcode, sku, name, unit) VALUES (?, ?, ?, ?)", Rice, "RICE-205", "Rice 25 kg", "bag");
+        old.Close();
+
+        await using var store = new SqliteLocalStore(_path);
+        Assert.Equal(new Product(Rice, "RICE-205", "Rice 25 kg", "bag", 0), Assert.Single(await store.ListProductsAsync()));
+
+        await store.SaveProductAsync(new Product(Rice, "RICE-205", "Rice 25 kg", "bag", 205));
+        Assert.Equal(205, Assert.Single(await store.ListProductsAsync()).Id);
+    }
+
     private static StubSuki.App ListsApp() =>
         new StubSuki().Answer(HttpStatusCode.OK, Me).Answer(HttpStatusCode.OK, Page(null)).BuildApp();
 
