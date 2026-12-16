@@ -33,11 +33,13 @@ public sealed class PickLineTests
     public async Task A_wrong_barcode_says_so_and_sends_nothing()
     {
         var app = new StubSuki().Answer(HttpStatusCode.OK, One(List(5, "SO-5", 7, "Wes"))).BuildApp();
+        app.Suki.ProductsOffline = true; // so the item can't be named: the plain message stays
         var line = await OpenAsync(app);
         var sent = app.Suki.Sent.Count;
 
         line.Barcode = "4900000002";
         line.CheckBarcodeCommand.Execute(null);
+        await line.Naming;
         await line.ConfirmPickCommand.ExecuteAsync(null);
 
         Assert.Equal("Wrong item: that barcode isn't SKU-1.", line.ScanWrong);

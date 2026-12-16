@@ -9,6 +9,7 @@
     Title="My pick lists">
 
     <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Scan history" Command="{Binding ShowScanHistoryCommand}" SemanticProperties.Description="Scan history for this shift" />
         <ToolbarItem Text="Sign out" Command="{Binding SignOutCommand}" SemanticProperties.Description="Sign out" />
     </ContentPage.ToolbarItems>
 

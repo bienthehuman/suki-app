@@ -51,6 +51,10 @@ public sealed class PickJourneyTests
                 line.Barcode = "NOT-A-REAL-CODE";
                 line.CheckBarcodeCommand.Execute(null);
                 Assert.NotNull(line.ScanWrong);
+
+                // 2B.3: the cache doesn't know it, so Suki is asked, and has no such product.
+                await line.Naming;
+                Assert.Equal($"Wrong item: no product in Suki has that barcode. This line is {line.Line.Sku}.", line.ScanWrong);
             }
 
             if (i > 0 && i == lineIds.Count - 1)

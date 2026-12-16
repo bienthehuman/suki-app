@@ -6,6 +6,7 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Products;
 using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.ViewModels.Picking;
@@ -25,11 +26,17 @@ public sealed partial class PickListViewModel(
     Workplace workplace,
     AppLifecycle lifecycle,
     KeyboardWedge wedge,
+    ProductCache products,
+    ScanHistory history,
     Func<PickLineViewModel> newLine) : ObservableObject
 {
     private IDisposable? _awake;
     private IDisposable? _wedge;
+    private int _scans;
     private Func<Task>? _retry;
+
+    /// <summary>Naming the last item scanned that isn't on this list, after the flash (as on the line screen).</summary>
+    public Task Naming { get; private set; } = Task.CompletedTask;
 
     /// <summary>The page flashes the whole screen for each scan.</summary>
     public event EventHandler<ScanFlash>? Flashed;
@@ -138,6 +145,7 @@ public sealed partial class PickListViewModel(
         lifecycle.Resumed -= OnResumed;
         lifecycle.Resumed += OnResumed;
         _wedge ??= wedge.Listen(ReceiveWedgeAsync);
+        await products.LoadAsync(cancellationToken);
         await LoadAsync(cancellationToken);
     }
 
@@ -444,14 +452,24 @@ public sealed partial class PickListViewModel(
     public async Task ReceiveAsync(Scan scan)
     {
         ScanMessage = null;
+        _scans++;
         var lines = List?.Lines ?? [];
         var match = lines.FirstOrDefault(l => l.Matches(scan.Code) && !l.IsDone);
+        var order = Title;
         if (match is null)
         {
             var done = lines.FirstOrDefault(l => l.Matches(scan.Code));
-            ScanMessage = done is null
-                ? "Wrong item: no line on this list has that barcode."
-                : $"{done.Sku} is already picked.";
+            if (done is null)
+            {
+                ScanMessage = NotOnListText(products.Find(scan.Code) is { } known ? ProductLookup.Found(known) : ProductLookup.Offline);
+                Naming = NameNotOnListAsync(scan, order);
+            }
+            else
+            {
+                ScanMessage = $"{done.Sku} is already picked.";
+                _ = history.AlreadyPickedAsync(scan, done, order);
+            }
+
             feedback.Wrong();
             Flashed?.Invoke(this, ScanFlash.Wrong);
             return;
@@ -459,8 +477,26 @@ public sealed partial class PickListViewModel(
 
         feedback.Match();
         Flashed?.Invoke(this, ScanFlash.Match);
+        _ = history.MatchedAsync(scan, match, order);
         await OpenLineAsync(match.Id, scan with { Code = scan.Code.Trim() });
     }
+
+    private async Task NameNotOnListAsync(Scan scan, string order)
+    {
+        var scanned = _scans;
+        var lookup = await history.NotOnListAsync(scan, order);
+        if (scanned == _scans)
+        {
+            ScanMessage = NotOnListText(lookup); // unless another scan came meanwhile
+        }
+    }
+
+    private static string NotOnListText(ProductLookup lookup) => lookup switch
+    {
+        { Product: { } product } => $"Wrong item: {product.Sku} isn't on this list.",
+        { Unknown: true } => "Wrong item: no product in Suki has that barcode.",
+        _ => "Wrong item: no line on this list has that barcode.",
+    };
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {

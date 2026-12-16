@@ -1,4 +1,5 @@
 using Warehouse.Core.Api;
+using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.Actions;
 
@@ -6,9 +7,10 @@ namespace Warehouse.Core.Actions;
 /// One key per user action (RELIABILITY.md › One key per user action). Every POST the app makes goes
 /// through here. A retry of the same action reuses its key, automatic or manual, until Suki gives a
 /// definite answer; a changed body is a new action with a new key. The key is saved before the request
-/// leaves, so a retry after the app was killed sends it again.
+/// leaves, so a retry after the app was killed sends it again. An action dropped unconfirmed is noted in the
+/// scan history, when there is one (decision W23).
 /// </summary>
-public sealed class IdempotentAction(ILocalStore store, TimeProvider time)
+public sealed class IdempotentAction(ILocalStore store, TimeProvider time, ScanHistory? history = null)
 {
     /// <summary>
     /// One shift, the life of a device token (decision W3). An older action is dropped, not offered: its
@@ -59,6 +61,10 @@ public sealed class IdempotentAction(ILocalStore store, TimeProvider time)
         foreach (var stale in all.Where(IsStale))
         {
             await store.ClearPendingAsync(stale.Scope, CancellationToken.None).ConfigureAwait(false);
+            if (history is not null)
+            {
+                await history.DroppedAsync(stale).ConfigureAwait(false);
+            }
         }
 
         return [.. all.Where(a => !IsStale(a))];

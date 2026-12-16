@@ -5,6 +5,7 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Products;
 using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.ViewModels.Picking;
@@ -17,7 +18,7 @@ namespace Warehouse.Core.ViewModels.Picking;
 /// </summary>
 public sealed partial class PickLineViewModel(
     IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback, Workplace workplace,
-    AppLifecycle lifecycle, KeyboardWedge wedge)
+    AppLifecycle lifecycle, KeyboardWedge wedge, ProductCache products, ScanHistory history)
     : ObservableObject
 {
     private IDisposable? _awake;
@@ -47,6 +48,12 @@ public sealed partial class PickLineViewModel(
 
     /// <summary>Set with <see cref="OpenLine"/>: "Back to the list" closes the pane instead of going back a screen.</summary>
     public Func<Task>? Close { get; set; }
+
+    /// <summary>
+    /// Naming the last wrong item: the flash and the plain message come at once, and the product's name
+    /// replaces the message when the cache, or Suki, has it. Done when the scan history has it too.
+    /// </summary>
+    public Task Naming { get; private set; } = Task.CompletedTask;
 
     /// <summary>The page flashes the whole screen for each scan: Accent on a match, Danger on a wrong item.</summary>
     public event EventHandler<ScanFlash>? Flashed;
@@ -185,6 +192,7 @@ public sealed partial class PickLineViewModel(
             });
         }
 
+        await products.LoadAsync(cancellationToken);
         await LoadAsync(cancellationToken);
     }
 
@@ -282,11 +290,12 @@ public sealed partial class PickLineViewModel(
         {
             IsMatched = false;
             ScanFailed = true;
-            ScanMessage = $"Wrong item: that barcode isn't {line.Sku}.";
+            ScanMessage = WrongItemText(products.Find(code) is { } known ? ProductLookup.Found(known) : ProductLookup.Offline, line);
             if (withFeedback)
             {
                 feedback.Wrong();
                 Flashed?.Invoke(this, ScanFlash.Wrong);
+                Naming = NameWrongItemAsync(scan, line, Title);
             }
 
             return;
@@ -301,8 +310,26 @@ public sealed partial class PickLineViewModel(
         {
             feedback.Match();
             Flashed?.Invoke(this, ScanFlash.Match);
+            _ = history.MatchedAsync(scan, line, Title);
         }
     }
+
+    /// <summary>Test 3, with the item named (FLOWS.md › Picking, step 5): "Wrong item: that is RICE-205, not SKU-101."</summary>
+    private async Task NameWrongItemAsync(Scan scan, PickLine line, string order)
+    {
+        var lookup = await history.WrongItemAsync(scan, line, order);
+        if (ScanFailed && Barcode == scan.Code.Trim())
+        {
+            ScanMessage = WrongItemText(lookup, line); // unless the worker has moved on meanwhile
+        }
+    }
+
+    private static string WrongItemText(ProductLookup lookup, PickLine line) => lookup switch
+    {
+        { Product: { } product } => $"Wrong item: that is {product.Sku}, not {line.Sku}.",
+        { Unknown: true } => $"Wrong item: no product in Suki has that barcode. This line is {line.Sku}.",
+        _ => $"Wrong item: that barcode isn't {line.Sku}.",
+    };
 
     [RelayCommand]
     private void Increase()
