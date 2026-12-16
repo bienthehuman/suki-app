@@ -69,7 +69,7 @@ Sizes scale with the system font setting; layouts are tested at 200%.
 | Not in the catalog | `Danger` flash | Two low beeps | 2 long pulses | "Unknown barcode" |
 | Server confirmed | Line turns `AccentSoft` with a check | None | None | "Picked 6 of 6" |
 
-Sound and vibration have switches in settings (2C). The flash is a solid colour shown and hidden, with no animation, so it needs no reduced-motion variant; the text on the page says the same thing. Until the product cache (2B.3) the app can't name the item that was scanned, so a wrong item says "Wrong item: that barcode isn't SKU-101." The beeps come from Android's tone generator: a short beep for a match, its low negative-acknowledge tone twice for a wrong item. Windows stations stay silent: the USB scanner beeps on each read, and the flash and the words say match or wrong item (decision W29).
+Sound and vibration have switches in settings (2C). The flash is a solid colour shown and hidden, with no animation, so it needs no reduced-motion variant; the text on the page says the same thing. A wrong item is named from the product cache: "Wrong item: that is RICE-205, not SKU-101." If the cache doesn't know the code, the message says "Wrong item: that barcode isn't SKU-101." until Suki answers, and keeps it offline. The beeps come from Android's tone generator: a short beep for a match, its low negative-acknowledge tone twice for a wrong item. Windows stations stay silent: the USB scanner beeps on each read, and the flash and the words say match or wrong item (decision W29).
 
 ## Components
 
@@ -78,6 +78,7 @@ Sound and vibration have switches in settings (2C). The flash is a solid colour 
 | Primary button | Full width on phones, bottom of the screen. Loading state keeps the size and shows a spinner and *Sending…* |
 | Quantity stepper | −, the number, +, each 56 dp. Typing is allowed. Capped at what is left on the line |
 | Pick line row | SKU, name, `picked / to pick`, a badge. The whole row is the tap target |
+| Scan history row | The time in the code face, what came of the scan, then the code and how it was scanned in the caption style. "✓ Match" in `AccentText`, or "Check" in `WarningText`: a word as well as a colour. Not a tap target |
 | Banner | Inline at the top of the screen: info, warning (sending, retry), error, success |
 | Toast | Brief confirmations only. Errors are banners, never toasts that vanish |
 | Retry banner | Warning colours. "No connection. Tap Retry; it won't double-count." with a **Retry** button. On My pick lists, for an action Suki never answered: "Suki hasn't confirmed {the action}. Tap Retry; it won't double-count." with **Retry** and a quieter **Discard** (the banner's second action, a link button) |

@@ -16,6 +16,9 @@ public static class Routes
     /// <summary>The pick line screen, pushed on top of its list: <c>//lists/pick/line?id=&amp;line=</c>.</summary>
     public const string PickLineRoute = "line";
 
+    /// <summary>The shift's scan history, pushed on top of the lists: <c>//lists/history</c>.</summary>
+    public const string ScanHistory = "history";
+
     /// <summary>One screen back.</summary>
     public const string Back = "..";
 

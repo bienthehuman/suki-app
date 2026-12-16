@@ -89,7 +89,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 2. The token goes to `SecureStorage`.
 3. `AuthHandler : DelegatingHandler` adds `Authorization: Bearer …` to every request.
 4. On 401 it clears the token and tells `ISessionExpiry`: Core's `SessionResume` **keeps the screen the worker was on** and goes to the login page. Signing in again as the same person rebuilds it, one push at a time (`//lists`, `pick?id=`, `line?id=&line=`), so each screen fetches its list afresh. Anyone else signing in starts at the lists. An action whose answer was a 401 keeps its key (the Auth class), so confirming it again after login can't count twice.
-5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history (2B.3) and the pending actions. Another account signing in on the device wipes the pending actions too. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user).
+5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. Another account signing in on the device wipes the pending actions and the scan history too. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user), and is fetched again after the next sign-in.
 
 On launch, a device still holding a token goes straight to `//lists`; otherwise it opens on login.
 6. Device tokens expire **12 hours after they're issued**, one shift (decision W3, Suki change S1). Today Suki expires them after 30 days without use, so expiry would never happen in a demo.
@@ -102,8 +102,8 @@ SQLite holds three things, and none of them makes a pick count:
 
 | Table | Holds | Lifetime |
 |---|---|---|
-| `products` | SKU, barcode, name, unit for the user's warehouse | Refreshed on login, and on a cache miss through `GET /products/by-barcode/{code}` |
-| `scan_log` | Each scan: time, code, source (`camera`, `wedge`, `manual`), pick line, result | The current shift; wiped on logout |
+| `products` | Barcode (trimmed, in capitals, as Suki compares them), SKU, name, unit. Held in memory too (`ProductCache`), so a wrong item is named with no request | Fetched whole (`GET /products`, 100 a page, at most 100 pages) in the background when My pick lists first opens after a launch or a sign-in, replacing the cache only if every page came; a code it lacks is asked of `GET /products/by-barcode/{code}` and added (decision W31) |
+| `scan_log` | Each scan on the picking screens: time, code, source (`camera`, `wedge`, `manual`), outcome (`Matched`, `WrongItem`, `NotOnList`, `AlreadyPicked`) and a line in the worker's words naming the line and order. Also a note for each unconfirmed action dropped after 12 hours (`Dropped`, decision W23). Shown on Scan history (`ScanHistory`) | The current shift; wiped on sign-out and when another account signs in. Never sent to Suki |
 | `pending_actions` | `scope` (the action, e.g. `pick:42:7`), `key` (its `Idempotency-Key`), `body`, `label` (the action in the worker's words) and `created_at`. From 2A.1 | Until a definite answer, sign-out, or 12 hours ([RELIABILITY.md](RELIABILITY.md#one-key-per-user-action)) |
 
 The pending action survives the app being killed. On the next launch My pick lists offers to retry it with the **same key**; it never sends it without asking, because the user may already have moved on. `SqliteLocalStore` (Core, sqlite-net) is registered by the app with its file in `FileSystem.AppDataDirectory`; without it, Core keeps pending actions in memory.

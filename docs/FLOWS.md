@@ -13,7 +13,8 @@
 | Scanner | PoC | modal | Full-screen camera; returns the first code it reads |
 | Pack confirmation | PoC | sheet | "Pack order SO-2026-000123? 4 lines, 38 units." |
 | Cycle count | v1 | `//count` | Scan a product, enter the counted quantity, add more, submit the count |
-| Settings | v1 | `//settings` | Server address, theme, sound, vibration, scan history for the shift, sign out, version |
+| Scan history | v1 (2B.3) | `//lists/history` | This shift's scans on the device, newest first: the time, what came of the scan ("Wrong item for SKU-2 on SO-5: RICE-205, Rice 25 kg"), the code and how it was scanned, with a word for match or check. A count above: "12 scans this shift, 2 wrong items." Opened from **Scan history** in My pick lists' toolbar (decision W32) |
+| Settings | v1 | `//settings` | Server address, theme, sound, vibration, sign out, version (2C) |
 | Style guide | 0.5, Debug only | `styleguide` | Tokens, type, components, UX states, with a light/dark switch. Opened from a Debug-only link on the login screen |
 
 ## Picking, step by step
@@ -23,10 +24,10 @@ The app checks a scanned code first for instant feedback, but **a line counts as
 1. **Open my pick lists.** The app fetches `GET /pick-lists?assigned=me&status=open`. Pull to refresh; refetched on every return to the screen and every switch of tab. If a refresh fails, the last good lists stay on screen marked *not current*, with **Retry**.
 2. **Claim (optional).** From Unassigned, `POST /pick-lists/{id}/claim` with an `Idempotency-Key`. Success switches to Mine, which shows the list. 409 `already-claimed` means someone was faster: say so and refresh Unassigned. A dropped answer offers **Retry**, which sends the same key, so the list can't be claimed twice. Claiming a list you already have is a no-op on Suki's side.
 3. **Open a list.** `GET /pick-lists/{id}` gives lines with barcodes. It is fetched again on every visit to the list or line screen. The screen stays awake (`DeviceDisplay.KeepScreenOn`) while a list or one of its lines is open; Core's `KeepAwake` counts the screens holding it, so moving between them never lets it sleep.
-4. **Pick a line.** The worker taps a line, or simply scans: **Scan barcode** on the list screen opens the line whose barcode matches, already checked, so the next tap is Confirm pick. A code no line has gets the wrong-item feedback; a code whose line is already picked says so. Neither opens anything.
+4. **Pick a line.** The worker taps a line, or simply scans: **Scan barcode** on the list screen opens the line whose barcode matches, already checked, so the next tap is Confirm pick. A code no line has gets the wrong-item feedback, named the same way ("Wrong item: RICE-205 isn't on this list."); a code whose line is already picked says so. Neither opens anything. Every scan on both screens goes in the scan history.
 5. **Scan.** From any source (camera, wedge, manual). The app compares the code with the line's barcode:
    - match → green flash, beep, quantity defaults to what's left (decision W5);
-   - no match → red flash, "Wrong item: that is RICE-205" (from the product cache), **no API call** (test 3).
+   - no match → red flash, "Wrong item: that is RICE-205, not SKU-101.", **no pick sent** (test 3). The flash and a plain message ("that barcode isn't SKU-101") come at once; the product cache names the item, or Suki's `GET /products/by-barcode` when the cache doesn't know it ("no product in Suki has that barcode" on a 404). Offline, the plain message stays (decision W33).
 6. **Confirm pick.** `POST /pick-lists/{id}/lines/{line}/pick` with `{barcode, qty}` and an `Idempotency-Key`. The line shows *Sending…* until Suki answers, then shows the returned pick list. The first pick moves the order to `picking` in Suki. A dropped answer offers **Retry** with the same key; changing the quantity first makes it a new action with a new key. A Rejected answer shows Suki's detail (for a 422 `validation`, the `qty` message) and fetches the list again.
 7. **Pack.** When every line is `qty_picked = qty_to_pick`, **Pack order** appears at the bottom of the list. Confirm sheet, then `POST /orders/{id}/pack` with a key. The order shows `packed` in the web app on its next refresh (test 4). A packed list leaves Mine (it is no longer `open`), so **Unpack this order** is offered on the same screen, with **Back to my pick lists**. Its lines show the order is packed and offer no pick or unpick. A 422 on `lines` (someone unpicked meanwhile) or a 409 shows Suki's message and fetches the list again.
 
@@ -81,7 +82,7 @@ All three become a `Scan` (the code and its source) handed to the picking ViewMo
 |---|---|---|
 | Camera | PoC | Full-screen scan page, returns the first code read, beep and vibration |
 | Keyboard wedge | v1 | Rugged handhelds and USB scanners "type" the code and press Enter. Every key the window gets goes to `KeyboardWedge` first, whatever has focus: `MainActivity.DispatchKeyEvent` on Android, the window's `PreviewKeyDown` and `CharacterReceived` on Windows (decision W28). At least 4 characters, each within 50 ms of the last, then Enter, is a scan; slower is a person typing, and passes through untouched (test 8). The Enter that ends a scan is swallowed, so it doesn't also press the focused button. The last picking screen to appear takes the scans: the list opens the line a code belongs to, as a camera scan there does; the line screen checks it. With two panes the list takes them, checks a code for the open line in the pane, and opens any other code's line there |
-| Manual entry | PoC | For damaged labels. Sent to Suki with source `manual` (S4), so supervisors can see how often it happens (decision W19), and kept in the scan log from 2B.3 |
+| Manual entry | PoC | For damaged labels. Sent to Suki with source `manual` (S4), so supervisors can see how often it happens (decision W19), and kept in the scan history |
 
 ## Cycle count (v1)
 
