@@ -53,7 +53,7 @@ public sealed class SqliteLocalStore(string path) : ILocalStore, IAsyncDisposabl
     {
         var db = await OpenAsync(cancellationToken).ConfigureAwait(false);
         var rows = await db.Table<ProductRow>().ToListAsync().ConfigureAwait(false);
-        return [.. rows.Select(r => new Product(r.Barcode, r.Sku, r.Name, r.Unit))];
+        return [.. rows.Select(r => new Product(r.Barcode, r.Sku, r.Name, r.Unit, r.Id))];
     }
 
     public async Task ReplaceProductsAsync(IReadOnlyList<Product> products, CancellationToken cancellationToken = default)
@@ -64,7 +64,7 @@ public sealed class SqliteLocalStore(string path) : ILocalStore, IAsyncDisposabl
             tx.Execute("DELETE FROM products");
             foreach (var p in products)
             {
-                tx.Execute(InsertProduct, p.Barcode, p.Sku, p.Name, p.Unit);
+                tx.Execute(InsertProduct, p.Barcode, p.Sku, p.Name, p.Unit, p.Id);
             }
         }).ConfigureAwait(false);
     }
@@ -72,7 +72,7 @@ public sealed class SqliteLocalStore(string path) : ILocalStore, IAsyncDisposabl
     public async Task SaveProductAsync(Product product, CancellationToken cancellationToken = default)
     {
         var db = await OpenAsync(cancellationToken).ConfigureAwait(false);
-        await db.ExecuteAsync(InsertProduct, product.Barcode, product.Sku, product.Name, product.Unit).ConfigureAwait(false);
+        await db.ExecuteAsync(InsertProduct, product.Barcode, product.Sku, product.Name, product.Unit, product.Id).ConfigureAwait(false);
     }
 
     public async Task AddScanAsync(ScanRecord scan, CancellationToken cancellationToken = default)
@@ -134,7 +134,7 @@ public sealed class SqliteLocalStore(string path) : ILocalStore, IAsyncDisposabl
     }
 
     // Plain SQL: the reflection-based InsertOrReplace isn't safe to trim.
-    private const string InsertProduct = "INSERT OR REPLACE INTO products (barcode, sku, name, unit) VALUES (?, ?, ?, ?)";
+    private const string InsertProduct = "INSERT OR REPLACE INTO products (barcode, sku, name, unit, id) VALUES (?, ?, ?, ?, ?)";
 
     /// <summary>One row of <c>products</c>, by barcode as Suki keeps it (trimmed, in capitals).</summary>
     [Table("products")]
@@ -152,6 +152,10 @@ public sealed class SqliteLocalStore(string path) : ILocalStore, IAsyncDisposabl
 
         [Column("unit")]
         public string Unit { get; set; } = "";
+
+        /// <summary>Suki's product id, which a cycle count sends (2B.4).</summary>
+        [Column("id")]
+        public int Id { get; set; }
     }
 
     /// <summary>One row of <c>scan_log</c>. The source and outcome are stored by name, so they read plainly.</summary>

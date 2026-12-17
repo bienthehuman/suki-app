@@ -132,6 +132,10 @@ public sealed partial class MyPickListsViewModel : ObservableObject
         await Current.RefreshAsync(cancellationToken);
     }
 
+    /// <summary>A cycle count, from the toolbar.</summary>
+    [RelayCommand]
+    private Task ShowCycleCountAsync() => _navigator.GoToAsync(Routes.CycleCount);
+
     /// <summary>The shift's scans, from the toolbar.</summary>
     [RelayCommand]
     private Task ShowScanHistoryAsync() => _navigator.GoToAsync(Routes.ScanHistory);

@@ -39,7 +39,7 @@ public sealed partial class ScanHistoryViewModel(ScanHistory history, TimeProvid
             }
 
             var scans = all.Count(s => s.Outcome != ScanOutcome.Dropped);
-            var wrong = all.Count(s => s.Outcome is ScanOutcome.WrongItem or ScanOutcome.NotOnList);
+            var wrong = all.Count(s => s.Outcome is ScanOutcome.WrongItem or ScanOutcome.NotOnList or ScanOutcome.NotFound);
             Summary = scans == 0 ? null : $"{Plural(scans, "scan")} this shift, {Plural(wrong, "wrong item")}.";
         }
         finally
@@ -65,7 +65,7 @@ public sealed class ScanRow(ScanRecord scan, DateTimeOffset localTime)
     /// <summary>"4800016000101 · scanner", or nothing for a note that isn't a scan.</summary>
     public string? Detail => Scan.Outcome == ScanOutcome.Dropped ? null : $"{Scan.Code} · {How(Scan.Source)}";
 
-    public bool IsMatch => Scan.Outcome == ScanOutcome.Matched;
+    public bool IsMatch => Scan.Outcome is ScanOutcome.Matched or ScanOutcome.Counted;
 
     /// <summary>A wrong item, a line already picked, or a dropped action: shown in the warning colours.</summary>
     public bool IsProblem => !IsMatch;

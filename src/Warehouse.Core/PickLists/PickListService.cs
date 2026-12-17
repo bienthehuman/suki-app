@@ -6,10 +6,11 @@ using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.Scanning;
+using Warehouse.Core.Stock;
 
 namespace Warehouse.Core.PickLists;
 
-public sealed class PickListService(Func<SukiClient> client, IdempotentAction actions) : IPickListService
+public sealed class PickListService(Func<SukiClient> client, IdempotentAction actions, IStockService stock) : IPickListService
 {
     public const int PageSize = 25;
 
@@ -98,6 +99,8 @@ public sealed class PickListService(Func<SukiClient> client, IdempotentAction ac
                 return Then(await UnpickAsync(list, line, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
             case ("pack", [var order]):
                 return Then(await PackAsync(order, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
+            case (StockService.Scope, []) when StockService.ParseBody(action.Body) is { } lines:
+                return Then(await stock.CountAsync(lines, action.Label, cancellationToken).ConfigureAwait(false), _ => Place.Lists);
             case ("unpack", [var order]):
                 return Then(await UnpackAsync(order, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
             default:

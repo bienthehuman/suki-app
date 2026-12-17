@@ -68,6 +68,7 @@ public static class MauiProgram
         services.AddTransient<PickListPage>();
         services.AddTransient<PickLinePage>();
         services.AddTransient<ScanHistoryPage>();
+        services.AddTransient<CycleCountPage>();
 #if DEBUG
         services.AddTransient<StyleGuidePage>();
         builder.Logging.AddDebug();
