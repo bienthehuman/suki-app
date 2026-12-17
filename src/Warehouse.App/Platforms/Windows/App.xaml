@@ -1,8 +1,28 @@
-﻿<maui:MauiWinUIApplication
+<maui:MauiWinUIApplication
     x:Class="Warehouse.App.WinUI.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:maui="using:Microsoft.Maui"
-    xmlns:local="using:Warehouse.App.WinUI">
+    xmlns:local="using:Warehouse.App.WinUI"
+    FocusVisualKind="HighVisibility">
 
+    <!--
+        The keyboard focus ring in Accent (DESIGN_SYSTEM.md › Accessibility): WinUI's own two-tone ring,
+        recoloured. The values are Colors.xaml's AccentLight and AccentDark, with the surface behind them as
+        the inner ring. Windows' high-contrast themes keep their own colours.
+    -->
+    <maui:MauiWinUIApplication.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#1d6a43" />
+                    <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#ffffff" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#4fbf86" />
+                    <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#08160f" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </maui:MauiWinUIApplication.Resources>
 </maui:MauiWinUIApplication>

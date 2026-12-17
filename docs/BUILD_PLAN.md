@@ -61,7 +61,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 |---|---|
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
 | 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4 ✓** Cycle counts; **test 9** in the journey |
-| 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2** Accessibility labels, a TalkBack and Accessibility Insights pass, 200% text. **2C.3** Background restore: reopen the place after the process was ended. **2C.4** Sentry with Suki's request ID (S2) |
+| 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2 ✓** Accessibility: labels and announcements, layouts for 200% text, the Windows focus ring, `AccessibilityTests`, and the hand-check checklist in the PR template (the TalkBack and Accessibility Insights pass itself is by hand, before Gate 2). **2C.3** Background restore: reopen the place after the process was ended. **2C.4** Sentry with Suki's request ID (S2) |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
 
 ## Acceptance tests
@@ -127,6 +127,9 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W40 | The server address is read only in Settings: to change it, sign out | ARCHITECTURE | A token belongs to one server; changing it while signed in would leave a token another server can't read. The login screen already checks the address |
 | W41 | Each feedback switch is shown only where the device does it (no Sound on Windows, no Vibration without a vibrator) | FLOWS, DESIGN_SYSTEM | A switch that does nothing is a broken control. A station with neither says why there's nothing to set |
 | W42 | Scan feedback's patterns moved to Core (`ScanFeedback`); the app adapter only beeps and vibrates | ARCHITECTURE | The switches are tested in Core, and the patterns are the same on every platform |
+| W43 | The navigation-bar title names the screen; in-page headings mark sections only, so a one-section screen has none | DESIGN_SYSTEM | Repeating the title as a heading in the page shows it twice. The TalkBack pass confirms the title is read on opening; if not, each screen gets a heading |
+| W44 | Banners and field errors are announced as they appear, without moving focus | DESIGN_SYSTEM | A worker using a screen reader would otherwise never hear a wrong scan or a dropped answer. Moving focus would lose their place in the form |
+| W45 | Tap targets are minimum sizes and button text wraps, never fixed heights | DESIGN_SYSTEM | At 200% text a 56 dp button cuts off "Back to my pick lists"; a taller button costs nothing |
 
 ## Phase 0 baseline checklist
 
@@ -143,7 +146,7 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 - [x] App icon (SVG source), splash, app name and tagline, a title per screen, error and empty states — 0.5
 - [x] Design system accepted before screens — 0.1
 - [ ] UX states on every screen: loading, empty, error, offline, gone, confirm-destructive, toasts; sentence case; focus styles; show/hide on the password field — 0.5 onwards
-- [ ] Accessibility: semantic descriptions and headings from the first screens; TalkBack and Accessibility Insights pass at each gate; colour-token contrast test — 0.5 onwards
+- [ ] Accessibility: semantic descriptions and headings from the first screens; announcements, 200% text and `AccessibilityTests` — 2C.2; TalkBack and Accessibility Insights pass at each gate (Gate 1's still to do by hand); colour-token contrast test — 0.5 onwards
 - [x] Form factors decided: phone portrait on Android, one or two panes on Windows — 0.1
 
 **Backend and data** (the backend is Suki)

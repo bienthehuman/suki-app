@@ -3,7 +3,8 @@
      set colours, fonts or sizes of their own (CONVENTIONS.md). -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Warehouse.App.Controls">
 
     <!-- Size and touch -->
     <x:Double x:Key="TapTarget">48</x:Double>
@@ -31,8 +32,10 @@
         <Setter Property="FontFamily" Value="AtkinsonMedium" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource FgMutedLight}, Dark={StaticResource FgMutedDark}}" />
     </Style>
+    <!-- Read out as it appears (controls:Announce), so a wrong scan or a form error is heard at once. -->
     <Style x:Key="FieldError" TargetType="Label" BasedOn="{StaticResource Body}">
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource DangerLight}, Dark={StaticResource DangerDark}}" />
+        <Setter Property="controls:Announce.Changes" Value="True" />
     </Style>
     <Style x:Key="Hint" TargetType="Label">
         <Setter Property="FontFamily" Value="AtkinsonRegular" />
@@ -94,7 +97,8 @@
         <Setter Property="FontFamily" Value="AtkinsonSemiBold" />
         <Setter Property="FontSize" Value="18" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="MinimumHeightRequest" Value="{StaticResource TapTarget}" />
         <Setter Property="MinimumWidthRequest" Value="{StaticResource TapTarget}" />
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
@@ -118,7 +122,9 @@
         <Setter Property="FontFamily" Value="AtkinsonSemiBold" />
         <Setter Property="FontSize" Value="18" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="HeightRequest" Value="{StaticResource PrimaryTapTarget}" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource PrimaryTapTarget}" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnAccentLight}, Dark={StaticResource OnAccentDark}}" />
         <Setter Property="VisualStateManager.VisualStateGroups">
@@ -146,7 +152,8 @@
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
         <Setter Property="BorderWidth" Value="0" />
-        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Padding" Value="8,8" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="MinimumHeightRequest" Value="{StaticResource TapTarget}" />
         <Setter Property="MinimumWidthRequest" Value="{StaticResource TapTarget}" />
     </Style>

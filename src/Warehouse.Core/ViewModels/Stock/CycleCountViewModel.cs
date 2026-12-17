@@ -378,13 +378,15 @@ public sealed partial class CountRow : ObservableObject
 
     /// <summary>Why Suki refused this count (below reserved), until it changes or is sent again.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Description))]
     public partial string? Problem { get; set; }
 
     public bool CanDecrease => Qty > 0;
 
     public IRelayCommand RemoveCommand { get; }
 
-    public string Description => $"{Product.Sku}, {Product.Name}, {Qty} counted";
+    /// <summary>What a screen reader says for the row, with Suki's refusal if there is one.</summary>
+    public string Description => $"{Product.Sku}, {Product.Name}, {Qty} counted" + (Problem is null ? "" : $". {Problem}");
 
     [RelayCommand]
     private void Increase() => Qty++;

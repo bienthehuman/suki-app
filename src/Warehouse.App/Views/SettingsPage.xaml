@@ -65,7 +65,7 @@
                     <Label Text="To use another server, sign out and enter it on the sign-in screen." Style="{StaticResource Hint}" />
                 </VerticalStackLayout>
             </Border>
-            <Button Text="Sign out" Command="{Binding SignOutCommand}" HeightRequest="{StaticResource PrimaryTapTarget}" />
+            <Button Text="Sign out" Command="{Binding SignOutCommand}" MinimumHeightRequest="{StaticResource PrimaryTapTarget}" />
 
             <Label Text="{Binding Version}" Style="{StaticResource Caption}" HorizontalOptions="Center" Margin="0,16,0,0" />
         </VerticalStackLayout>
