@@ -1,0 +1,45 @@
+name: windows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+# One workflow per required check, so each has its own badge in the README.
+jobs:
+  # The packing-station build: unpackaged and self-contained (W17). Only Windows can build it.
+  windows:
+    name: windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-windows
+      # Only the Windows target: otherwise restore wants the Android workload too.
+      - name: Publish
+        run: >
+          dotnet publish src/Warehouse.App -f net10.0-windows10.0.19041.0 -p:BuildAndroid=false -c Release
+          -r win-x64 --self-contained -p:WindowsAppSDKSelfContained=true
+          -o artifacts/windows
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path artifacts/windows/* -DestinationPath artifacts/suki-warehouse-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-zip
+          path: artifacts/suki-warehouse-windows-x64.zip
+          retention-days: 7

@@ -15,6 +15,8 @@ make test       # Core tests: seconds, no emulator
 make fmt        # fix formatting
 make fmt-check  # what CI runs
 make client     # regenerate the API client from the Suki spec pinned in api-contract.json
+scripts/generate-client.sh --ref main                 # try Suki's main instead of the pin (what the drift job does)
+scripts/generate-client.sh --spec-file ../suki/api/openapi.json  # try a Suki branch's spec before it merges
 make android    # Android Debug APK
 make release-android  # trimmed release APK in artifacts/android (debug-signed unless ANDROID_KEYSTORE is set)
 SUKI_BASE_URL=http://localhost:8280 make journey  # the journey tests against a running Suki (make up in ../suki)

@@ -1,0 +1,62 @@
+name: drift
+
+# Test 10 (BUILD_PLAN.md): an API contract change breaks this build, not a warehouse. Every day the
+# client is generated from Suki's spec on main, not the pin, and Core and its tests must still compile
+# and pass. A break opens an issue (one at a time) before anyone re-pins or releases (ADR 0004).
+on:
+  schedule:
+    - cron: "0 22 * * *" # 06:00 in Manila
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Suki ref to try (a branch, tag or commit)
+        default: main
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  SUKI_REF: ${{ inputs.ref || 'main' }}
+
+jobs:
+  drift:
+    name: drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Client from Suki's spec at ${{ env.SUKI_REF }}
+        run: scripts/generate-client.sh --ref "$SUKI_REF"
+      - name: What changed since the pin
+        run: |
+          pinned="$(jq -r .apiVersion api-contract.json)"
+          latest="$(jq -r .info.version contract/openapi.json)"
+          {
+            echo "## Suki $SUKI_REF: API $latest (pinned: $pinned)"
+            if git diff --quiet -- contract src/Warehouse.ApiClient; then
+              echo "The generated client is the same as the pinned one."
+            else
+              echo "The generated client differs from the pinned one; the build below says whether the app still fits."
+              echo '```'
+              git diff --stat -- contract src/Warehouse.ApiClient | tail -15
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Core and its tests only: the App adds MAUI, not API calls.
+      - name: Core compiles and passes against it
+        run: dotnet test tests/Warehouse.Core.Tests
+      - name: Open an issue on a break
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Suki's API on main no longer fits the app"
+          if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[].number')" ]; then
+            gh issue create --title "$title" --body "The [drift job]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) generated the client from Suki's spec on main, and Core no longer compiles or passes against it (test 10). Fix it in the PR that re-pins the contract, or in Suki if the change was a mistake."
+          fi

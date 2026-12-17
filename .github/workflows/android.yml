@@ -1,0 +1,46 @@
+name: android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+# One workflow per required check, so each has its own badge in the README.
+jobs:
+  # The trimmed release APK, debug-signed (ADR 0007): trimming and release-only problems fail
+  # here, in the PR that causes them. Tags sign with the release key in release.yml.
+  android:
+    name: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-android
+      - name: Android SDK packages the build needs
+        run: >
+          dotnet build src/Warehouse.App -f net10.0-android -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSdkLicenses=True
+      - run: make release-android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: artifacts/android/*-Signed.apk
+          retention-days: 7

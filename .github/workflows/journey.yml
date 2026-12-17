@@ -1,0 +1,55 @@
+name: journey
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: journey-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+# One workflow per required check, so each has its own badge in the README.
+jobs:
+  # The automated demo (ADR 0008): Suki at the pinned commit, with its demo seed, and the app's
+  # real HTTP pipeline driven against it. In 0.4 it logs in and out; from 1.4 it picks and packs.
+  journey:
+    name: journey
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pinned Suki commit
+        id: pin
+        run: |
+          echo "repository=$(jq -r .repository api-contract.json)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(jq -r .ref api-contract.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.pin.outputs.repository }}
+          ref: ${{ steps.pin.outputs.ref }}
+          path: suki
+      - name: Boot Suki with the demo seed
+        working-directory: suki
+        run: |
+          cp api/.env.example api/.env
+          make up
+          docker compose exec -T app php artisan db:seed --force
+          curl -sSf http://localhost:8280/up > /dev/null
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: make journey
+        env:
+          SUKI_BASE_URL: http://localhost:8280
+      - name: Suki logs on failure
+        if: failure()
+        working-directory: suki
+        run: docker compose logs --tail 50 app; tail -30 api/storage/logs/laravel.log || true
