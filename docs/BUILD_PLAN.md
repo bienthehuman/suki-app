@@ -19,7 +19,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | # | Change | Needed by | Why | Status |
 |---|---|---|---|---|
 | S1 | Device tokens expire 12 hours after they're issued (one shift), replacing the 30-day idle rule for device tokens. RBAC.md updated | 1.4 (test 5) | With no expiry in a shift, a 401 mid-session never happens for real (decision W3) | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
-| S2 | A request ID on every response (`X-Request-Id`), in the problem body as `instance` on 5xx, and in the log line | 2C | The Bug class needs an error ID to match a crash report to the server log | Not started |
+| S2 | A request ID on every response (`X-Request-Id`), in the problem body as `instance` on 5xx, and in the log line | 2C | The Bug class needs an error ID to match a crash report to the server log | ✓ bienthehuman/suki#63 (slice 3.3), API 0.25.0 |
 | S3 | A test-only middleware that drops the connection after a response is committed, when `APP_ENV` is `local` or `demo` and the request carries `X-Test-Drop-Response: 1` | 2A.1 (test 6) | Shows the two projects' guarantees working together, on demand | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
 | S4 | An optional `source` on the pick body (`camera`, `wedge`, `manual`; default `camera`), stored on the line and in the audit row | 2B.2 | Supervisors can see how often labels are keyed by hand (decision W19) | bienthehuman/suki (slice 3.4), API 0.24.0 |
 
@@ -61,7 +61,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 |---|---|
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
 | 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4 ✓** Cycle counts; **test 9** in the journey |
-| 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2 ✓** Accessibility: labels and announcements, layouts for 200% text, the Windows focus ring, `AccessibilityTests`, and the hand-check checklist in the PR template (the TalkBack and Accessibility Insights pass itself is by hand, before Gate 2). **2C.3 ✓** Background restore: the place kept on the device, reopened at launch within the shift (`Launch`, `RestoreTests`). **2C.4** Sentry with Suki's request ID (S2) |
+| 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2 ✓** Accessibility: labels and announcements, layouts for 200% text, the Windows focus ring, `AccessibilityTests`, and the hand-check checklist in the PR template (the TalkBack and Accessibility Insights pass itself is by hand, before Gate 2). **2C.3 ✓** Background restore: the place kept on the device, reopened at launch within the shift (`Launch`, `RestoreTests`). **2C.4 ✓** Crash reports: Sentry in release builds given a DSN, Suki's Bug answers reported with the error ID from its request ID (S2), shown on screen (`CrashReportTests`) |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
 
 ## Acceptance tests
@@ -131,6 +131,7 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W44 | Banners and field errors are announced as they appear, without moving focus | DESIGN_SYSTEM | A worker using a screen reader would otherwise never hear a wrong scan or a dropped answer. Moving focus would lose their place in the form |
 | W45 | Tap targets are minimum sizes and button text wraps, never fixed heights | DESIGN_SYSTEM | At 200% text a 56 dp button cuts off "Back to my pick lists"; a taller button costs nothing |
 | W46 | At launch the app reopens the last list and line, kept in `Preferences` with the account and time, unless it is older than 12 hours, another account's, or an unconfirmed action is waiting (that opens the lists); counts, Settings and the history aren't reopened, and on a wide window the line opens as its own screen (as W27) | ARCHITECTURE, FLOWS | The same resume as after a 401, so one path is tested. The Retry banner must stay in view. A half-done count is in memory only, so there's nothing to reopen |
+| W47 | Sentry runs only in tag builds, from the `SENTRY_DSN` secret, not in PR builds; a Bug from Suki is reported by `ProblemDetailsHandler` (Core's `ICrashReports`), grouped by method, status, problem type and route | ARCHITECTURE, RELIABILITY | Test installs from PR artifacts shouldn't fill the project. One place sees every answer, so no ViewModel has to remember to report; grouping by route keeps one issue per bug, not per pick list |
 
 ## Phase 0 baseline checklist
 
@@ -152,7 +153,7 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 
 **Backend and data** (the backend is Suki)
 - [x] Device token auth, 401 handling, no tokens outside `SecureStorage` — 0.5. resuming the screen after a 401 — 1.4
-- [ ] Problem-details errors mapped to classes, request ID shown on Bug errors — 0.3/2C (S2)
+- [x] Problem-details errors mapped to classes, request ID shown on Bug errors — 0.3/2C.4 (S2)
 - [x] No secrets in the repo: the release keystore and its passwords are GitHub secrets (and a local copy outside the repo); PR and Debug builds use the debug key — 0.4
 - [x] Local dev: one command to point the app at a local Suki (`make up` there) or a codespace, documented — 0.5. Debug builds fill in the local address; [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) covers phones and Codespaces
 

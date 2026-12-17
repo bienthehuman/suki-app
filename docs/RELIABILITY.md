@@ -23,7 +23,7 @@ Notes on the table:
 - **Over-picking is 422 `validation`, not 409.** Suki's `RecordPick` rejects a `qty` above what is left with a field error on `qty`. The app caps the stepper at what is left, so the server's check should only fire when someone else changed the list (decision W8).
 - **Gone** is a class the original plan didn't have. A sales manager can reassign a list mid-pick (Suki D7), and the next pick then gets 403 (decision W7).
 - **`idempotency-key-reused` is a bug**: it means the app sent a different body under a key it already used. It must never happen, so it isn't retried.
-- **Error ID.** Suki's 500 responses don't carry one yet. Suki change S2 adds a request ID (an `X-Request-Id` response header, and `instance` in the problem body) that is also written to Suki's log, so a crash report on the phone can be matched to the server log.
+- **Error ID.** Every Suki response carries a request ID, `X-Request-Id`, written on Suki's log lines for that request; a 5xx also names it in the problem body as `instance`, `urn:uuid:<id>` (Suki S2, D35, API 0.25.0). A Bug shows it ("Something went wrong on our side. Error ID 019b…"), read from `instance` without its `urn:uuid:` prefix, else from the header, which also covers a 4xx Bug (`idempotency-key-reused`) and a proxy's HTML error page. `ProblemDetailsHandler` sends each Bug to the crash reports with that ID ([ARCHITECTURE.md › Crash reports](ARCHITECTURE.md#crash-reports)), so the phone's report finds the request in Suki's log (2C.4).
 
 ## Which calls retry
 

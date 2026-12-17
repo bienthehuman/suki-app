@@ -52,6 +52,7 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" />
 		<PackageReference Include="BarcodeScanning.Native.Maui" />
+		<PackageReference Include="Sentry.Maui" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
 	</ItemGroup>
 
@@ -59,4 +60,20 @@
 		<ProjectReference Include="..\Warehouse.Core\Warehouse.Core.csproj" />
 	</ItemGroup>
 
+	<ItemGroup Condition="$(TargetFramework.Contains('-android'))">
+		<!-- Lifted to MAUI's AndroidX Lifecycle: Sentry's bindings pin an older one (Directory.Packages.props). -->
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Common.Java8" />
+		<PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" />
+	</ItemGroup>
+
+	<!--
+		Crash reports (W14): a release build given -p:SentryDsn=… (CI's SENTRY_DSN secret) reports to Sentry;
+		without one, or in Debug, nothing is sent. The DSN is a public key, not a secret, but it stays out of git.
+	-->
+	<ItemGroup Condition="'$(SentryDsn)' != ''">
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>SentryDsn</_Parameter1>
+			<_Parameter2>$(SentryDsn)</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
 </Project>

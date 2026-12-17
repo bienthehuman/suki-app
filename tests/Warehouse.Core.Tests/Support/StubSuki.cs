@@ -39,6 +39,9 @@ public sealed class StubSuki : HttpMessageHandler
 
     public InMemoryTokenStore Tokens { get; } = new();
 
+    /// <summary>The Bugs Core reported (W14).</summary>
+    public RecordingCrashReports CrashReports { get; } = new();
+
     public StubSuki Answer(Func<HttpResponseMessage> answer)
     {
         _answers.Enqueue(answer);
@@ -62,6 +65,7 @@ public sealed class StubSuki : HttpMessageHandler
     {
         var services = new ServiceCollection();
         services.AddSingleton<ITokenStore>(Tokens);
+        services.AddSingleton<ICrashReports>(CrashReports);
         services.AddSingleton<IServerAddress>(new FixedServer(new Uri("https://suki.test")));
         services.AddSukiApi(o =>
         {
@@ -151,6 +155,7 @@ public sealed class StubSuki : HttpMessageHandler
         }
 
         services.AddSingleton<ITokenStore>(Tokens);
+        services.AddSingleton<ICrashReports>(CrashReports);
         services.AddSingleton<IAppSettings>(app.Settings);
         services.AddSingleton<IPlatformInfo>(app.Platform);
         services.AddSingleton<INavigator>(app.Navigator);

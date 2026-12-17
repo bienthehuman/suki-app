@@ -29,6 +29,7 @@ public static class SukiApi
         services.AddTransient<AuthHandler>();
         services.AddTransient<WholeAnswerHandler>();
         services.TryAddSingleton<ISessionExpiry, NoSessionExpiry>();
+        services.TryAddSingleton<ICrashReports, NoCrashReports>();
 
         var http = services.AddHttpClient(ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
             .AddHttpMessageHandler<ProblemDetailsHandler>()

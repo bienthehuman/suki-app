@@ -45,6 +45,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }} # crash reports (W14); empty, the APK sends none
       - run: cp artifacts/android/*-Signed.apk "artifacts/suki-warehouse-${GITHUB_REF_NAME}.apk"
       - uses: actions/upload-artifact@v7
         with:
@@ -63,12 +64,14 @@ jobs:
       - run: dotnet workload install maui-windows
       # Only the Windows target: otherwise restore wants the Android workload too.
       - shell: pwsh
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }} # crash reports (W14); empty, the build sends none
         run: |
           $version = "$env:GITHUB_REF_NAME".TrimStart('v')
           dotnet publish src/Warehouse.App -f net10.0-windows10.0.19041.0 -p:BuildAndroid=false -c Release `
             -r win-x64 --self-contained -p:WindowsAppSDKSelfContained=true `
             -p:ApplicationDisplayVersion=$version -p:ApplicationVersion=$env:GITHUB_RUN_NUMBER `
-            -o artifacts/windows
+            "-p:SentryDsn=$env:SENTRY_DSN" -o artifacts/windows
           Compress-Archive -Path artifacts/windows/* -DestinationPath "artifacts/suki-warehouse-$env:GITHUB_REF_NAME-windows-x64.zip"
       - uses: actions/upload-artifact@v7
         with:
