@@ -31,6 +31,14 @@ namespace Warehouse.ApiClient.Models
 #else
         public global::Warehouse.ApiClient.Models.Tokens422Error_errors Errors { get; set; }
 #endif
+        /// <summary>Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Instance { get; set; }
+#nullable restore
+#else
+        public string Instance { get; set; }
+#endif
         /// <summary>The primary error message.</summary>
         public override string Message { get => base.Message; }
         /// <summary>The status property</summary>
@@ -78,6 +86,7 @@ namespace Warehouse.ApiClient.Models
             {
                 { "detail", n => { Detail = n.GetStringValue(); } },
                 { "errors", n => { Errors = n.GetObjectValue<global::Warehouse.ApiClient.Models.Tokens422Error_errors>(global::Warehouse.ApiClient.Models.Tokens422Error_errors.CreateFromDiscriminatorValue); } },
+                { "instance", n => { Instance = n.GetStringValue(); } },
                 { "status", n => { Status = n.GetIntValue(); } },
                 { "title", n => { Title = n.GetStringValue(); } },
                 { "type", n => { Type = n.GetStringValue(); } },
@@ -92,6 +101,7 @@ namespace Warehouse.ApiClient.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("detail", Detail);
             writer.WriteObjectValue<global::Warehouse.ApiClient.Models.Tokens422Error_errors>("errors", Errors);
+            writer.WriteStringValue("instance", Instance);
             writer.WriteIntValue("status", Status);
             writer.WriteStringValue("title", Title);
             writer.WriteStringValue("type", Type);
