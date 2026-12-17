@@ -8,6 +8,7 @@ using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
 using Warehouse.Core.ViewModels.Picking;
 using Warehouse.Core.ViewModels.Scanning;
+using Warehouse.Core.ViewModels.Settings;
 using static Warehouse.Core.Tests.Support.SukiJson;
 
 namespace Warehouse.Core.Tests.PickLists;
@@ -182,7 +183,7 @@ public sealed class ProductCacheTests : IDisposable
         await store.SaveProductAsync(new Product(Rice, "RICE-205", "Rice 25 kg", "bag"));
         await store.AddScanAsync(new ScanRecord(DateTimeOffset.UtcNow, Rice, ScanSource.Camera, ScanOutcome.Matched, "RICE-205 for SO-5"));
 
-        await app.Get<MyPickListsViewModel>().SignOutCommand.ExecuteAsync(null);
+        await app.Get<SettingsViewModel>().SignOutCommand.ExecuteAsync(null);
 
         Assert.Empty(await store.ListScansAsync());
         Assert.Single(await store.ListProductsAsync());

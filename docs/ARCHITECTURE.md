@@ -51,8 +51,9 @@ WarehouseApp.slnx
 | `IDialogs` | The confirm sheet (a platform alert for now) | Answers as told, records the question |
 | `ISessionExpiry` | None: Core's `SessionResume` keeps the screen (`Workplace`) and goes to `//login` through `INavigator`, which skips it if login is already showing | The real one, on the recording navigator |
 | `IPlatformInfo` | Device model (computer name on Windows), app version, the Debug default server | Fixed values |
-| `IFeedback` | Beep (Android's tone generator) and vibration (`DeviceFeedback`). The flash is the page's, from the ViewModel's `Flashed` event | Records the calls |
-| `IAppSettings` | `Preferences` (server address, last email, install ID) | In-memory |
+| `IFeedbackDevice` | Beep (Android's tone generator; none on Windows, decision W29) and vibration (`DeviceFeedback`). Core's `ScanFeedback` (the `IFeedback` ViewModels use) plays the patterns and follows Settings' Sound and Vibration switches. The flash is the page's, from the ViewModel's `Flashed` event | Records the calls; ViewModel tests record `IFeedback` instead |
+| `IThemeSwitch` | `Application.UserAppTheme` (`MauiThemeSwitch`), applied at launch and when Settings changes it | Records the themes |
+| `IAppSettings` | `Preferences` (server address, last email, install ID and, from 2C.1, theme, sound and vibration) | In-memory |
 | `IClock` | System clock | Fixed |
 | `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` (2A.1); until then Core's `InMemoryLocalStore` | `InMemoryLocalStore` |
 | `IScreenAwake` | `DeviceDisplay.KeepScreenOn` (`DisplayScreenAwake`). Core's `KeepAwake` counts the screens holding it | Records the changes |
@@ -79,7 +80,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 
 ## Configuration and environments
 
-- **Server address** is a field on the login screen (and in settings, v1): local, Codespaces, or any host. It's stored in `Preferences`. `ServerAddress.TryParse` tidies what's typed: a bare host gets `https://`, and a trailing `/api/v1` is dropped. Changing it in settings will sign the device out. Debug builds fill in a local Suki: `http://10.0.2.2:8280` on Android, `http://localhost:8280` on Windows. [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) has the run guide.
+- **Server address** is a field on the login screen, and shown read only in Settings (decision W40): local, Codespaces, or any host. It's stored in `Preferences`. `ServerAddress.TryParse` tidies what's typed: a bare host gets `https://`, and a trailing `/api/v1` is dropped. To change it, sign out and enter another on the login screen. Debug builds fill in a local Suki: `http://10.0.2.2:8280` on Android, `http://localhost:8280` on Windows. [CONTRIBUTING.md](../CONTRIBUTING.md#point-the-app-at-a-suki) has the run guide.
 - **Android emulator:** the host machine's `localhost` is `10.0.2.2`. Android blocks cleartext HTTP, so Debug builds allow it for `10.0.2.2` and `localhost` only, through a debug-only network security config. Release builds are HTTPS-only (decision W11).
 - **Codespaces** forwards the API on HTTPS. The forwarded port must be public for the app to reach it; the run guide says how.
 

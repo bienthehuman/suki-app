@@ -52,7 +52,8 @@ public static class MauiProgram
         services.AddSingleton<INavigator, ShellNavigator>();
         services.AddSingleton<IDialogs, ShellDialogs>();
         services.AddSingleton<IScreenAwake, DisplayScreenAwake>();
-        services.AddSingleton<IFeedback, DeviceFeedback>();
+        services.AddSingleton<IFeedbackDevice, DeviceFeedback>();
+        services.AddSingleton<IThemeSwitch, MauiThemeSwitch>();
 #if ANDROID
         services.AddSingleton<IBarcodeSource, CameraBarcodeSource>();
 #endif
@@ -68,6 +69,7 @@ public static class MauiProgram
         services.AddTransient<PickListPage>();
         services.AddTransient<PickLinePage>();
         services.AddTransient<ScanHistoryPage>();
+        services.AddTransient<SettingsPage>();
         services.AddTransient<CycleCountPage>();
 #if DEBUG
         services.AddTransient<StyleGuidePage>();

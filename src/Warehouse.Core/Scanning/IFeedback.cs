@@ -13,17 +13,6 @@ public interface IFeedback
     void Wrong();
 }
 
-public sealed class NoFeedback : IFeedback
-{
-    public void Match()
-    {
-    }
-
-    public void Wrong()
-    {
-    }
-}
-
 /// <summary>The full-screen flash the page shows after a scan: Accent for 300 ms, Danger for 600 ms.</summary>
 public enum ScanFlash
 {

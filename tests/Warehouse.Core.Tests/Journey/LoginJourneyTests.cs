@@ -3,6 +3,7 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
+using Warehouse.Core.ViewModels.Settings;
 
 namespace Warehouse.Core.Tests.Journey;
 
@@ -50,7 +51,7 @@ public sealed class LoginJourneyTests
             Assert.True(lists.Unassigned.IsEmpty);
         }
 
-        await lists.SignOutCommand.ExecuteAsync(null);
+        await suki.Get<SettingsViewModel>().SignOutCommand.ExecuteAsync(null);
         Assert.Null(suki.Tokens.Token);
         Assert.Equal([Routes.Lists, Routes.Login], suki.Navigator.Routes);
     }

@@ -2,6 +2,7 @@ using System.Net;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.Tests.Support;
 using Warehouse.Core.ViewModels.Lists;
+using Warehouse.Core.ViewModels.Settings;
 
 namespace Warehouse.Core.Tests.Auth;
 
@@ -27,9 +28,9 @@ public sealed class SessionTests
     {
         var app = new StubSuki().Answer(HttpStatusCode.NoContent).BuildApp();
         app.Suki.Tokens.Token = "1|abc";
-        var lists = app.Get<MyPickListsViewModel>();
+        var settings = app.Get<SettingsViewModel>();
 
-        await lists.SignOutCommand.ExecuteAsync(null);
+        await settings.SignOutCommand.ExecuteAsync(null);
 
         Assert.Single(app.Dialogs.Asked);
         var sent = Assert.Single(app.Suki.Sent);
@@ -45,7 +46,7 @@ public sealed class SessionTests
         app.Suki.Tokens.Token = "1|abc";
         app.Dialogs.Answer = false;
 
-        await app.Get<MyPickListsViewModel>().SignOutCommand.ExecuteAsync(null);
+        await app.Get<SettingsViewModel>().SignOutCommand.ExecuteAsync(null);
 
         Assert.Empty(app.Suki.Sent);
         Assert.Equal("1|abc", app.Suki.Tokens.Token);
@@ -58,7 +59,7 @@ public sealed class SessionTests
         var app = new StubSuki().Fail(new HttpRequestException("offline")).BuildApp();
         app.Suki.Tokens.Token = "1|abc";
 
-        await app.Get<MyPickListsViewModel>().SignOutCommand.ExecuteAsync(null);
+        await app.Get<SettingsViewModel>().SignOutCommand.ExecuteAsync(null);
 
         Assert.Null(app.Suki.Tokens.Token);
         Assert.Equal([Routes.Login], app.Navigator.Routes);

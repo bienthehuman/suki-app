@@ -158,6 +158,8 @@ public sealed class StubSuki : HttpMessageHandler
         services.AddSingleton<IScreenAwake>(app.Screen);
         services.AddSingleton<IBarcodeSource>(app.Scanner);
         services.AddSingleton<IFeedback>(app.Feedback);
+        services.AddSingleton<IFeedbackDevice>(app.Device);
+        services.AddSingleton<IThemeSwitch>(app.Theme);
         services.AddWarehouseCore(o => o.RetryDelay = TimeSpan.Zero);
         services.AddHttpClient(SukiApi.ClientName).ConfigurePrimaryHttpMessageHandler(() => this);
         app.Services = services.BuildServiceProvider();
@@ -183,6 +185,10 @@ public sealed class StubSuki : HttpMessageHandler
         public ScriptedScanner Scanner { get; } = new();
 
         public RecordingFeedback Feedback { get; } = new();
+
+        public RecordingFeedbackDevice Device { get; } = new();
+
+        public RecordingThemeSwitch Theme { get; } = new();
 
         public IServiceProvider Services { get; set; } = null!;
 
