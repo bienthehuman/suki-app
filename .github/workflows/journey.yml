@@ -40,6 +40,14 @@ jobs:
         working-directory: suki
         run: |
           cp api/.env.example api/.env
+          # The image build downloads PHP extensions from pecl.php.net, which sometimes answers 500
+          # for a few minutes. Try the build three times before calling it a failure.
+          for attempt in 1 2 3; do
+            make image && break
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::Building Suki's image failed (attempt $attempt); retrying in 60 seconds."
+            sleep 60
+          done
           make up
           docker compose exec -T app php artisan db:seed --force
           curl -sSf http://localhost:8280/up > /dev/null
