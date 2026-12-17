@@ -62,7 +62,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
 | 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4 ✓** Cycle counts; **test 9** in the journey |
 | 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2 ✓** Accessibility: labels and announcements, layouts for 200% text, the Windows focus ring, `AccessibilityTests`, and the hand-check checklist in the PR template (the TalkBack and Accessibility Insights pass itself is by hand, before Gate 2). **2C.3 ✓** Background restore: the place kept on the device, reopened at launch within the shift (`Launch`, `RestoreTests`). **2C.4 ✓** Crash reports: Sentry in release builds given a DSN, Suki's Bug answers reported with the error ID from its request ID (S2), shown on screen (`CrashReportTests`) |
-| 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
+| 2D Ship it | **2D.1 ✓** **Test 10** as the daily drift job (`drift.yml`), one CI workflow per check for their badges, Core's coverage floor (85% of lines), the README with the two-clients diagram, the guarantees and their tests, and the run guide, checklists ticked. **2D.2** by hand: screenshots on Android and Windows, the demo video, the TalkBack and Accessibility Insights pass, then tag `v1.0.0` (with the `SENTRY_DSN` secret set) |
 
 ## Acceptance tests
 
@@ -77,7 +77,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | 7 | A sales manager cancels the order in the web app while it is being picked | Next action gets 409; the app explains and goes back to the lists | v1 (2A.2) |
 | 8 | Keyboard-wedge scan on Windows | Scan recognised without tapping any field first | v1 (2B.2) |
 | 9 | Cycle count with differences | Suki's ledger gets `count` movements equal to the differences | v1 (2B.4) |
-| 10 | API contract changes | Regenerated client fails to compile in CI before release | v1 (2D) |
+| 10 | API contract changes | Regenerated client fails to compile in CI before release | v1 (2D.1): `drift.yml` daily against Suki's `main`; renaming `qty_picked` in the spec fails Core's build |
 
 ## Decisions to check
 
@@ -132,6 +132,7 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W45 | Tap targets are minimum sizes and button text wraps, never fixed heights | DESIGN_SYSTEM | At 200% text a 56 dp button cuts off "Back to my pick lists"; a taller button costs nothing |
 | W46 | At launch the app reopens the last list and line, kept in `Preferences` with the account and time, unless it is older than 12 hours, another account's, or an unconfirmed action is waiting (that opens the lists); counts, Settings and the history aren't reopened, and on a wide window the line opens as its own screen (as W27) | ARCHITECTURE, FLOWS | The same resume as after a 401, so one path is tested. The Retry banner must stay in view. A half-done count is in memory only, so there's nothing to reopen |
 | W47 | Sentry runs only in tag builds, from the `SENTRY_DSN` secret, not in PR builds; a Bug from Suki is reported by `ProblemDetailsHandler` (Core's `ICrashReports`), grouped by method, status, problem type and route | ARCHITECTURE, RELIABILITY | Test installs from PR artifacts shouldn't fill the project. One place sees every answer, so no ViewModel has to remember to report; grouping by route keeps one issue per bug, not per pick list |
+| W48 | Test 10 is a daily job against Suki's `main` that opens an issue on a break, beside the pinned check on every PR; coverage is shown in the job summary with a floor, not a badge | ARCHITECTURE | The pin keeps PRs and releases reproducible; the daily job finds a breaking Suki change before anyone re-pins. A coverage badge needs a service or a badge branch; a floor in CI is what keeps it honest |
 
 ## Phase 0 baseline checklist
 
@@ -141,7 +142,7 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 - [x] README (what it is, stack, run, test), `.gitignore`, `.gitattributes`, `.editorconfig`, version pin (`global.json`) — 0.2. Badges land with CI in 0.4
 - [x] `main` protected (ruleset "protect main"): PRs required, squash only, deletion and force-push blocked, strict required checks `core`, `android`, `windows`, `journey` — 0.4
 - [x] `.github/pull_request_template.md` (summary, test plan, decisions to check, docs updated) — 0.1
-- [x] CI on every PR: format, build, unit, journey against Suki, generated-client drift check, Android release and Windows builds — 0.3/0.4. Coverage is uploaded as an artifact; a badge for it waits for 2D
+- [x] CI on every PR: format, build, unit, journey against Suki, generated-client drift check, Android release and Windows builds — 0.3/0.4. Coverage is uploaded as an artifact, shown in the job summary and held at 85% of Core's lines — 2D.1
 - [x] LICENSE, SECURITY.md, CONTRIBUTING.md, Dependabot (NuGet and Actions) — 0.2. CLAUDE.md (environment quirks) — 0.1
 
 **Product shell**
@@ -163,12 +164,12 @@ From the new-project playbook, adapted for a MAUI client. Ticked as slices land.
 
 ## Portfolio-ready checklist
 
-- [ ] Signed Android APK on GitHub Releases, with the server address set in the app's settings and a short guide for pointing it at a local or Codespaces copy of Suki
+- [x] Signed Android APK on GitHub Releases, with the server address set in the app's settings and a short guide for pointing it at a local or Codespaces copy of Suki — 0.4/0.5, the guide in the README (2D.1)
 - [ ] 2–3 minute video: a phone picks an order, the web app updates, then a retry after a dropped connection shows no double count
-- [ ] README links to Suki and explains the shared contract, with one diagram of both clients and the API
+- [x] README links to Suki and explains the shared contract, with one diagram of both clients and the API — 2D.1
 - [ ] Screenshots and a short clip of the same app on an Android phone and on Windows
-- [ ] ADRs 0001–0008 accepted
-- [ ] Coverage shown for `Warehouse.Core`; CI badges for the Android and Windows builds and the journey
+- [x] ADRs 0001–0008 accepted — 0.1
+- [x] Coverage shown for `Warehouse.Core`; CI badges for the Android and Windows builds and the journey — 2D.1: coverage in the core job's summary with an 85% floor (no badge service), a badge per workflow
 
 ## Backlog
 

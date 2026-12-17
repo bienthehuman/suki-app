@@ -1,0 +1,45 @@
+name: core
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+# One workflow per required check, so each has its own badge in the README.
+jobs:
+  # Format, the generated-client drift check (ADR 0004) and the Core tests. The MAUI Android
+  # workload is needed only because `dotnet format` restores the App project too.
+  core:
+    name: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install maui-android
+      - name: Format
+        run: make fmt-check
+      - name: Generated client matches the pinned Suki spec
+        run: make client-check
+      - name: Core tests, with coverage
+        run: dotnet test tests/Warehouse.Core.Tests --collect "XPlat Code Coverage" --results-directory coverage
+      - name: Core coverage, at least 85% of lines
+        run: python3 scripts/coverage.py coverage/*/coverage.cobertura.xml --floor 85
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage
+          retention-days: 7
