@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Cycle count (FLOWS.md › Cycle count): scan or type each product, set what's on the shelf, Submit count.
+    The products counted are a list under the form; Submit sits at the bottom, outside the scroll.
+-->
+<ContentPage
+    x:Class="Warehouse.App.Views.CycleCountPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Warehouse.App.Controls"
+    xmlns:vm="clr-namespace:Warehouse.Core.ViewModels.Stock;assembly=Warehouse.Core"
+    x:DataType="vm:CycleCountViewModel"
+    Title="Cycle count">
+
+    <Grid RowDefinitions="*,Auto">
+        <CollectionView ItemsSource="{Binding Lines}" SelectionMode="None" Margin="{StaticResource PageGutter}">
+
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="{StaticResource Gap}" Padding="0,0,0,8">
+                    <!-- What Suki recorded, or why it didn't. -->
+                    <controls:Banner Kind="Success" Text="{Binding Notice}" />
+                    <controls:Banner Kind="Warning" Text="{Binding RetryMessage}" ActionText="{Binding RetryText}" ActionCommand="{Binding RetryCommand}" />
+                    <controls:Banner Kind="Error" Text="{Binding ErrorMessage}" />
+
+                    <Button
+                        Text="Scan barcode"
+                        Command="{Binding ScanCommand}"
+                        IsVisible="{Binding CanScan}"
+                        HeightRequest="{StaticResource PrimaryTapTarget}"
+                        SemanticProperties.Description="Scan a product's barcode with the camera" />
+                    <controls:Banner Kind="Warning" Text="{Binding CameraProblem}" ActionText="{Binding CameraActionText}" ActionCommand="{Binding OpenCameraSettingsCommand}" />
+
+                    <Label Text="Barcode or SKU" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Gap}">
+                        <Border Style="{StaticResource Field}">
+                            <Entry
+                                Text="{Binding Code}"
+                                Placeholder="Type the code, or the SKU"
+                                Keyboard="Text"
+                                IsSpellCheckEnabled="False"
+                                IsTextPredictionEnabled="False"
+                                ReturnType="Done"
+                                ReturnCommand="{Binding AddCommand}"
+                                SemanticProperties.Description="Barcode or SKU" />
+                        </Border>
+                        <Button Grid.Column="1" Text="Add" Command="{Binding AddCommand}" SemanticProperties.Description="Add the product to the count" />
+                    </Grid>
+                    <Label Text="{Binding ScanWrong}" Style="{StaticResource FieldError}" IsVisible="{Binding ScanWrong, Converter={StaticResource IsNotNull}}" />
+                    <controls:Banner Kind="Success" Text="{Binding ScanMatch}" />
+
+                    <!-- Empty: what belongs here. -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding IsEmpty}" Margin="0,8,0,0">
+                        <Label Text="Scan each product on the shelf. Scanning one again adds one; set the number by hand for a full box. Suki records only the differences." />
+                    </Border>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:CountRow">
+                    <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding Description}">
+                        <VerticalStackLayout Spacing="{StaticResource Gap}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding Product.Sku}" Style="{StaticResource Code}" />
+                                    <Label Text="{Binding Product.Name}" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1" Text="Remove" Command="{Binding RemoveCommand}" Style="{StaticResource LinkButton}"
+                                        SemanticProperties.Description="{Binding Product.Sku, StringFormat='Remove {0} from the count'}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Gap}">
+                                <Button
+                                    Text="−"
+                                    Command="{Binding DecreaseCommand}"
+                                    IsEnabled="{Binding CanDecrease}"
+                                    WidthRequest="{StaticResource PrimaryTapTarget}"
+                                    HeightRequest="{StaticResource PrimaryTapTarget}"
+                                    SemanticProperties.Description="One fewer" />
+                                <Border Grid.Column="1" Style="{StaticResource Field}">
+                                    <Entry
+                                        Text="{Binding Qty}"
+                                        Keyboard="Numeric"
+                                        HorizontalTextAlignment="Center"
+                                        MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
+                                        SemanticProperties.Description="{Binding Product.Sku, StringFormat='Counted {0}'}" />
+                                </Border>
+                                <Button
+                                    Grid.Column="2"
+                                    Text="+"
+                                    Command="{Binding IncreaseCommand}"
+                                    WidthRequest="{StaticResource PrimaryTapTarget}"
+                                    HeightRequest="{StaticResource PrimaryTapTarget}"
+                                    SemanticProperties.Description="One more" />
+                            </Grid>
+                            <Label Text="{Binding Problem}" Style="{StaticResource FieldError}" IsVisible="{Binding Problem, Converter={StaticResource IsNotNull}}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Submit: always in reach, with the totals it will send. -->
+        <VerticalStackLayout Grid.Row="1" Padding="{StaticResource PageGutter}" Spacing="4" IsVisible="{Binding HasLines}">
+            <Label Text="{Binding Totals}" Style="{StaticResource Caption}" HorizontalOptions="Center" />
+            <Button
+                Text="{Binding SubmitText}"
+                Command="{Binding SubmitCommand}"
+                IsEnabled="{Binding CanSubmit}"
+                Style="{StaticResource PrimaryButton}"
+                SemanticProperties.Description="{Binding SubmitText}" />
+        </VerticalStackLayout>
+
+        <!-- The scan flash, over everything. -->
+        <controls:ScanFlashOverlay x:Name="Flash" Grid.RowSpan="2" />
+    </Grid>
+</ContentPage>

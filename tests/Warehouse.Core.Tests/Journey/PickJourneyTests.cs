@@ -1,5 +1,6 @@
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
+using Warehouse.Core.Scanning;
 using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
 using Warehouse.Core.ViewModels.Picking;
@@ -7,9 +8,10 @@ using Warehouse.Core.ViewModels.Picking;
 namespace Warehouse.Core.Tests.Journey;
 
 /// <summary>
-/// The pick journey against a real Suki, through the app's ViewModels (tests 2, 4, 5, 6 and 7): log in, take a
+/// The pick journey against a real Suki, through the app's ViewModels (tests 2, 4, 5, 6, 7 and 8): log in, take a
 /// list, pick every line, the first one's answer dropped and retried with the same key (test 6) and then
-/// checked in the web app as a sales manager (test 2), the session
+/// checked in the web app as a sales manager (test 2), the last one scanned by a keyboard wedge with no field
+/// tapped and seen in the web app as a wedge scan (test 8), the session
 /// ending part-way and login bringing the worker back (test 5), then pack and see <c>packed</c> in the web
 /// app (test 4). Then unpack and unpick, and start again until a sales manager cancels the order in the web
 /// app (test 7). A cancel can't be undone, so each run uses up one demo list; the next run finds another.
@@ -19,7 +21,7 @@ namespace Warehouse.Core.Tests.Journey;
 public sealed class PickJourneyTests
 {
     [JourneyFact]
-    public async Task T2_T4_T5_T6_T7_pick_every_line_retry_a_dropped_answer_resume_after_a_401_pack_cancel_and_the_web_app_shows_each_step()
+    public async Task T2_T4_T5_T6_T7_T8_pick_every_line_retry_a_dropped_answer_resume_after_a_401_pack_cancel_and_the_web_app_shows_each_step()
     {
         var suki = new RealSuki();
         await SignInAsync(suki);
@@ -49,10 +51,24 @@ public sealed class PickJourneyTests
                 line.Barcode = "NOT-A-REAL-CODE";
                 line.CheckBarcodeCommand.Execute(null);
                 Assert.NotNull(line.ScanWrong);
+
+                // 2B.3: the cache doesn't know it, so Suki is asked, and has no such product.
+                await line.Naming;
+                Assert.Equal($"Wrong item: no product in Suki has that barcode. This line is {line.Line.Sku}.", line.ScanWrong);
             }
 
-            line.Barcode = line.Line.Barcode;
-            line.CheckBarcodeCommand.Execute(null);
+            if (i > 0 && i == lineIds.Count - 1)
+            {
+                // T8: the scanner types the code and Enter, and the line takes it with no field tapped.
+                Assert.True(Wedge(suki, line.Line.Barcode));
+                Assert.True(line.CanConfirm);
+            }
+            else
+            {
+                line.Barcode = line.Line.Barcode;
+                line.CheckBarcodeCommand.Execute(null);
+            }
+
             Assert.Equal(toPick, line.Quantity); // what is left (W5)
             if (i == 0)
             {
@@ -76,6 +92,14 @@ public sealed class PickJourneyTests
                 Assert.Equal(toPick, PickedOn(seen, lineIds[0]));
                 Assert.Equal("picking", seen.GetProperty("order_status").GetString());
             }
+        }
+
+        // S4: Suki kept how each line was scanned, and the web app sees it: typed, and (T8) the wedge.
+        var scanned = await web.PickListAsync(listId);
+        Assert.Equal("manual", SourceOn(scanned, lineIds[0]));
+        if (lineIds.Count > 1)
+        {
+            Assert.Equal("wedge", SourceOn(scanned, lineIds[^1]));
         }
 
         // T4: pack, after the confirm sheet, and the web app shows it packed.
@@ -222,6 +246,21 @@ public sealed class PickJourneyTests
 
     private static int PickedOn(System.Text.Json.JsonElement list, int lineId) =>
         list.GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("id").GetInt32() == lineId).GetProperty("qty_picked").GetInt32();
+
+    private static string? SourceOn(System.Text.Json.JsonElement list, int lineId) =>
+        list.GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("id").GetInt32() == lineId).GetProperty("pick_source").GetString();
+
+    /// <summary>A scanner's burst: the characters back to back, then Enter. True when it was taken as a scan.</summary>
+    private static bool Wedge(RealSuki suki, string code)
+    {
+        var wedge = suki.Get<KeyboardWedge>();
+        foreach (var c in code)
+        {
+            wedge.Key(c);
+        }
+
+        return wedge.Enter();
+    }
 
     private static async Task<PickLineViewModel> OpenLineAsync(RealSuki suki, int listId, int lineId)
     {

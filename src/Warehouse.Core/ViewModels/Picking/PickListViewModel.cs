@@ -6,6 +6,7 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Products;
 using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.ViewModels.Picking;
@@ -23,10 +24,19 @@ public sealed partial class PickListViewModel(
     IBarcodeSource scanner,
     IFeedback feedback,
     Workplace workplace,
-    AppLifecycle lifecycle) : ObservableObject
+    AppLifecycle lifecycle,
+    KeyboardWedge wedge,
+    ProductCache products,
+    ScanHistory history,
+    Func<PickLineViewModel> newLine) : ObservableObject
 {
     private IDisposable? _awake;
+    private IDisposable? _wedge;
+    private int _scans;
     private Func<Task>? _retry;
+
+    /// <summary>Naming the last item scanned that isn't on this list, after the flash (as on the line screen).</summary>
+    public Task Naming { get; private set; } = Task.CompletedTask;
 
     /// <summary>The page flashes the whole screen for each scan.</summary>
     public event EventHandler<ScanFlash>? Flashed;
@@ -118,7 +128,7 @@ public sealed partial class PickListViewModel(
 
     /// <summary>The list was reassigned, voided or moved out of scope: say so, offer the way back.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGone), nameof(ShowLines))]
+    [NotifyPropertyChangedFor(nameof(IsGone), nameof(ShowLines), nameof(ShowDetailHint))]
     public partial string? Gone { get; set; }
 
     public bool IsGone => Gone is not null;
@@ -134,6 +144,8 @@ public sealed partial class PickListViewModel(
         _awake ??= keepAwake.Hold();
         lifecycle.Resumed -= OnResumed;
         lifecycle.Resumed += OnResumed;
+        _wedge ??= wedge.Listen(ReceiveWedgeAsync);
+        await products.LoadAsync(cancellationToken);
         await LoadAsync(cancellationToken);
     }
 
@@ -142,7 +154,30 @@ public sealed partial class PickListViewModel(
     {
         _awake?.Dispose();
         _awake = null;
+        _wedge?.Dispose();
+        _wedge = null;
         lifecycle.Resumed -= OnResumed;
+        CloseDetail();
+    }
+
+    /// <summary>
+    /// A wedge scan (test 8). With a line open beside the list, a code for that line is checked there, ready
+    /// to confirm; any other code opens its own line, as a scan on the list does.
+    /// </summary>
+    private Task ReceiveWedgeAsync(Scan scan)
+    {
+        if (List is null || IsGone)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Detail is { Line: { IsDone: false } line } detail && line.Matches(scan.Code))
+        {
+            detail.Receive(scan);
+            return Task.CompletedTask;
+        }
+
+        return ReceiveAsync(scan);
     }
 
     /// <summary>Back from the background: what's true now, unless an action is on its way.</summary>
@@ -157,10 +192,106 @@ public sealed partial class PickListViewModel(
     [RelayCommand]
     private Task RefreshAsync(CancellationToken cancellationToken) => LoadAsync(cancellationToken);
 
+    /// <summary>
+    /// The window is wide enough for two panes (a Windows packing station, 900 wide or more, ADR 0002): the
+    /// line opens in the detail pane beside the list instead of on its own screen. Set by the page.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDetailHint))]
+    public partial bool IsTwoPane { get; set; }
+
+    /// <summary>The line open in the detail pane: the same ViewModel the pick line screen uses.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDetailHint))]
+    public partial PickLineViewModel? Detail { get; set; }
+
+    /// <summary>Two panes and no line open yet: the detail pane says what to do.</summary>
+    public bool ShowDetailHint => IsTwoPane && Detail is null && !IsGone;
+
+    partial void OnIsTwoPaneChanged(bool value)
+    {
+        // Narrowed to one pane: the list alone, as on a phone. Tapping a line opens its screen again.
+        if (!value)
+        {
+            CloseDetail();
+        }
+    }
+
+    /// <summary>
+    /// Opens a line: in the detail pane with two panes, else on its own screen. <paramref name="scan"/> is
+    /// a code already scanned and matched on this screen, so the line opens ready to confirm.
+    /// </summary>
+    public async Task OpenLineAsync(int lineId, Scan? scan = null)
+    {
+        if (!IsTwoPane)
+        {
+            await navigator.GoToAsync(Routes.PickLine(ListId, lineId, scan));
+            return;
+        }
+
+        CloseDetail();
+        var detail = newLine();
+        detail.ListId = ListId;
+        detail.LineId = lineId;
+        detail.Scanned = scan;
+        detail.OpenLine = id => OpenLineAsync(id);
+        detail.Close = () =>
+        {
+            CloseDetail();
+            return Task.CompletedTask;
+        };
+        detail.PropertyChanged += OnDetailChanged;
+        detail.Flashed += OnDetailFlashed;
+        Detail = detail;
+        Select(lineId);
+        await detail.AppearCommand.ExecuteAsync(null);
+    }
+
+    private void CloseDetail()
+    {
+        if (Detail is not { } detail)
+        {
+            return;
+        }
+
+        detail.PropertyChanged -= OnDetailChanged;
+        detail.Flashed -= OnDetailFlashed;
+        detail.DisappearCommand.Execute(null);
+        Detail = null;
+        Select(null);
+    }
+
+    /// <summary>What Suki answered the detail pane is the list's news too: show it beside the line.</summary>
+    private void OnDetailChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(PickLineViewModel.List) || sender is not PickLineViewModel { List: { } list } detail || list.Id != ListId)
+        {
+            return;
+        }
+
+        Show(list);
+        Select(detail.LineId);
+        if (list.Cancelled)
+        {
+            Gone = PickingText.Cancelled;
+            CloseDetail();
+        }
+    }
+
+    private void OnDetailFlashed(object? sender, ScanFlash flash) => Flashed?.Invoke(this, flash);
+
+    private void Select(int? lineId)
+    {
+        foreach (var row in Lines)
+        {
+            row.IsSelected = row.Line.Id == lineId;
+        }
+    }
+
     [RelayCommand]
     private Task BackToListsAsync() => navigator.GoToAsync(Routes.Lists);
 
-    private Task OpenAsync(PickLine line) => navigator.GoToAsync(Routes.PickLine(ListId, line.Id));
+    private Task OpenAsync(PickLine line) => OpenLineAsync(line.Id);
 
     /// <summary>Asks first, naming the order and what's in it, then packs it with its own key.</summary>
     [RelayCommand]
@@ -321,14 +452,24 @@ public sealed partial class PickListViewModel(
     public async Task ReceiveAsync(Scan scan)
     {
         ScanMessage = null;
+        _scans++;
         var lines = List?.Lines ?? [];
         var match = lines.FirstOrDefault(l => l.Matches(scan.Code) && !l.IsDone);
+        var order = Title;
         if (match is null)
         {
             var done = lines.FirstOrDefault(l => l.Matches(scan.Code));
-            ScanMessage = done is null
-                ? "Wrong item: no line on this list has that barcode."
-                : $"{done.Sku} is already picked.";
+            if (done is null)
+            {
+                ScanMessage = NotOnListText(products.Find(scan.Code) is { } known ? ProductLookup.Found(known) : ProductLookup.Offline);
+                Naming = NameNotOnListAsync(scan, order);
+            }
+            else
+            {
+                ScanMessage = $"{done.Sku} is already picked.";
+                _ = history.AlreadyPickedAsync(scan, done, order);
+            }
+
             feedback.Wrong();
             Flashed?.Invoke(this, ScanFlash.Wrong);
             return;
@@ -336,8 +477,26 @@ public sealed partial class PickListViewModel(
 
         feedback.Match();
         Flashed?.Invoke(this, ScanFlash.Match);
-        await navigator.GoToAsync(Routes.PickLine(ListId, match.Id, scan.Code.Trim()));
+        _ = history.MatchedAsync(scan, match, order);
+        await OpenLineAsync(match.Id, scan with { Code = scan.Code.Trim() });
     }
+
+    private async Task NameNotOnListAsync(Scan scan, string order)
+    {
+        var scanned = _scans;
+        var lookup = await history.NotOnListAsync(scan, order);
+        if (scanned == _scans)
+        {
+            ScanMessage = NotOnListText(lookup); // unless another scan came meanwhile
+        }
+    }
+
+    private static string NotOnListText(ProductLookup lookup) => lookup switch
+    {
+        { Product: { } product } => $"Wrong item: {product.Sku} isn't on this list.",
+        { Unknown: true } => "Wrong item: no product in Suki has that barcode.",
+        _ => "Wrong item: no line on this list has that barcode.",
+    };
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
@@ -376,7 +535,7 @@ public sealed partial class PickListViewModel(
 }
 
 /// <summary>One line on the pick list. The whole row is the tap target (DESIGN_SYSTEM.md › Components).</summary>
-public sealed class PickLineRow
+public sealed partial class PickLineRow : ObservableObject
 {
     public PickLineRow(PickLine line, Func<PickLine, Task> open)
     {
@@ -385,6 +544,10 @@ public sealed class PickLineRow
     }
 
     public PickLine Line { get; }
+
+    /// <summary>Open in the detail pane beside the list (two panes only).</summary>
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
 
     public IAsyncRelayCommand OpenCommand { get; }
 

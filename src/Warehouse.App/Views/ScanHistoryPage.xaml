@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Warehouse.App.Views.ScanHistoryPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:Warehouse.Core.ViewModels.Scanning;assembly=Warehouse.Core"
+    x:DataType="vm:ScanHistoryViewModel"
+    Title="Scan history">
+
+    <CollectionView ItemsSource="{Binding Scans}" SelectionMode="None" Margin="{StaticResource PageGutter}">
+
+        <CollectionView.Header>
+            <VerticalStackLayout Spacing="{StaticResource Gap}" Padding="0,0,0,8">
+                <Label Text="This shift's scans on this device, newest first. Signing out clears them." Style="{StaticResource Caption}" />
+                <Label Text="{Binding Summary}" Style="{StaticResource Body}" IsVisible="{Binding Summary, Converter={StaticResource IsNotNull}}" />
+
+                <!-- Empty: what belongs here. -->
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsEmpty}">
+                    <Label Text="No scans yet this shift. Each scan on a pick list or line shows here, with what came of it." />
+                </Border>
+            </VerticalStackLayout>
+        </CollectionView.Header>
+
+        <CollectionView.ItemsLayout>
+            <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+        </CollectionView.ItemsLayout>
+
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="vm:ScanRow">
+                <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding Description}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Label Text="{Binding Time}" Style="{StaticResource Code}" VerticalOptions="Start" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label Text="{Binding Text}" Style="{StaticResource Body}" />
+                            <Label Text="{Binding Detail}" Style="{StaticResource Caption}" IsVisible="{Binding Detail, Converter={StaticResource IsNotNull}}" />
+                        </VerticalStackLayout>
+                        <!-- A word as well as a colour (DESIGN_SYSTEM.md › Colour). -->
+                        <Label Grid.Column="2" Text="✓ Match" IsVisible="{Binding IsMatch}" VerticalOptions="Start"
+                               TextColor="{AppThemeBinding Light={StaticResource AccentTextLight}, Dark={StaticResource AccentTextDark}}" Style="{StaticResource Caption}" />
+                        <Label Grid.Column="2" Text="Check" IsVisible="{Binding IsProblem}" VerticalOptions="Start"
+                               TextColor="{AppThemeBinding Light={StaticResource WarningTextLight}, Dark={StaticResource WarningTextDark}}" Style="{StaticResource Caption}" />
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+</ContentPage>

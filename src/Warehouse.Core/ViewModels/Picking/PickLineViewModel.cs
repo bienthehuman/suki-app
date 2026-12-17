@@ -5,6 +5,7 @@ using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Products;
 using Warehouse.Core.Scanning;
 
 namespace Warehouse.Core.ViewModels.Picking;
@@ -12,14 +13,19 @@ namespace Warehouse.Core.ViewModels.Picking;
 /// <summary>
 /// The pick line screen (FLOWS.md › Picking, steps 5 and 6): check the barcode, set the quantity, Confirm
 /// pick. The app checks the code first so a wrong item costs no request, but the line counts as picked
-/// only when Suki says so. Unpick is the correction. The barcode is scanned with the camera, or typed.
+/// only when Suki says so. Unpick is the correction. The barcode is scanned with the camera or a keyboard
+/// wedge, or typed, and Suki is told which (S4).
 /// </summary>
 public sealed partial class PickLineViewModel(
     IPickListService lists, INavigator navigator, IDialogs dialogs, KeepAwake keepAwake, IBarcodeSource scanner, IFeedback feedback, Workplace workplace,
-    AppLifecycle lifecycle)
+    AppLifecycle lifecycle, KeyboardWedge wedge, ProductCache products, ScanHistory history)
     : ObservableObject
 {
     private IDisposable? _awake;
+    private IDisposable? _wedge;
+
+    /// <summary>How the matched barcode was scanned, sent with Confirm pick.</summary>
+    private ScanSource? _source;
     private Func<Task>? _retry;
 
     /// <summary>From the route: <c>line?id=</c>.</summary>
@@ -29,10 +35,25 @@ public sealed partial class PickLineViewModel(
     public int LineId { get; set; }
 
     /// <summary>
-    /// From the route, when a scan on the list screen opened this line: <c>line?code=</c>. It already
-    /// matched there, with its feedback, so the line opens ready to confirm.
+    /// From the route, when a scan on the list screen opened this line: <c>line?code=&amp;source=</c>. It
+    /// already matched there, with its feedback, so the line opens ready to confirm.
     /// </summary>
-    public string? ScannedCode { get; set; }
+    public Scan? Scanned { get; set; }
+
+    /// <summary>
+    /// Set when this line is the detail pane beside its list (two panes): Next line opens the next line
+    /// there instead of on a screen of its own.
+    /// </summary>
+    public Func<int, Task>? OpenLine { get; set; }
+
+    /// <summary>Set with <see cref="OpenLine"/>: "Back to the list" closes the pane instead of going back a screen.</summary>
+    public Func<Task>? Close { get; set; }
+
+    /// <summary>
+    /// Naming the last wrong item: the flash and the plain message come at once, and the product's name
+    /// replaces the message when the cache, or Suki, has it. Done when the scan history has it too.
+    /// </summary>
+    public Task Naming { get; private set; } = Task.CompletedTask;
 
     /// <summary>The page flashes the whole screen for each scan: Accent on a match, Danger on a wrong item.</summary>
     public event EventHandler<ScanFlash>? Flashed;
@@ -160,6 +181,18 @@ public sealed partial class PickLineViewModel(
         _awake ??= keepAwake.Hold();
         lifecycle.Resumed -= OnResumed;
         lifecycle.Resumed += OnResumed;
+
+        // In the detail pane the list beside it takes the wedge's scans, and hands this line its own.
+        if (OpenLine is null)
+        {
+            _wedge ??= wedge.Listen(scan =>
+            {
+                Receive(scan);
+                return Task.CompletedTask;
+            });
+        }
+
+        await products.LoadAsync(cancellationToken);
         await LoadAsync(cancellationToken);
     }
 
@@ -168,6 +201,8 @@ public sealed partial class PickLineViewModel(
     {
         _awake?.Dispose();
         _awake = null;
+        _wedge?.Dispose();
+        _wedge = null;
         lifecycle.Resumed -= OnResumed;
     }
 
@@ -233,9 +268,15 @@ public sealed partial class PickLineViewModel(
     /// A code from any source (FLOWS.md › Picking, step 5). A match sets the quantity to what is left
     /// (decision W5); a wrong item says so, with red feedback, and sends nothing (test 3).
     /// </summary>
-    public void Receive(Scan scan) => Check(scan.Code, withFeedback: true);
+    public void Receive(Scan scan)
+    {
+        if (!IsSending)
+        {
+            Check(scan, withFeedback: true);
+        }
+    }
 
-    private void Check(string code, bool withFeedback)
+    private void Check(Scan scan, bool withFeedback)
     {
         Notice = null;
         if (Line is not { } line || line.IsDone)
@@ -243,22 +284,25 @@ public sealed partial class PickLineViewModel(
             return;
         }
 
+        var code = scan.Code;
         Barcode = code.Trim();
         if (!line.Matches(code))
         {
             IsMatched = false;
             ScanFailed = true;
-            ScanMessage = $"Wrong item: that barcode isn't {line.Sku}.";
+            ScanMessage = WrongItemText(products.Find(code) is { } known ? ProductLookup.Found(known) : ProductLookup.Offline, line);
             if (withFeedback)
             {
                 feedback.Wrong();
                 Flashed?.Invoke(this, ScanFlash.Wrong);
+                Naming = NameWrongItemAsync(scan, line, Title);
             }
 
             return;
         }
 
         IsMatched = true;
+        _source = scan.Source;
         ScanFailed = false;
         ScanMessage = $"{line.Sku} ✓";
         Quantity = line.Left;
@@ -266,8 +310,26 @@ public sealed partial class PickLineViewModel(
         {
             feedback.Match();
             Flashed?.Invoke(this, ScanFlash.Match);
+            _ = history.MatchedAsync(scan, line, Title);
         }
     }
+
+    /// <summary>Test 3, with the item named (FLOWS.md › Picking, step 5): "Wrong item: that is RICE-205, not SKU-101."</summary>
+    private async Task NameWrongItemAsync(Scan scan, PickLine line, string order)
+    {
+        var lookup = await history.WrongItemAsync(scan, line, order);
+        if (ScanFailed && Barcode == scan.Code.Trim())
+        {
+            ScanMessage = WrongItemText(lookup, line); // unless the worker has moved on meanwhile
+        }
+    }
+
+    private static string WrongItemText(ProductLookup lookup, PickLine line) => lookup switch
+    {
+        { Product: { } product } => $"Wrong item: that is {product.Sku}, not {line.Sku}.",
+        { Unknown: true } => $"Wrong item: no product in Suki has that barcode. This line is {line.Sku}.",
+        _ => $"Wrong item: that barcode isn't {line.Sku}.",
+    };
 
     [RelayCommand]
     private void Increase()
@@ -297,8 +359,9 @@ public sealed partial class PickLineViewModel(
 
         var barcode = Barcode!;
         var qty = Quantity;
+        var source = _source;
         var label = $"the pick of {qty} {line.Unit} of {line.Sku} for {List!.OrderNumber}";
-        await SendAsync(() => lists.PickAsync(ListId, line.Id, barcode, qty, label), ConfirmPickAsync, picked =>
+        await SendAsync(() => lists.PickAsync(ListId, line.Id, barcode, qty, source, label), ConfirmPickAsync, picked =>
         {
             var now = picked.Line(LineId);
             Notice = now is null ? null : $"Picked {now.QtyPicked} of {now.QtyToPick}";
@@ -334,9 +397,13 @@ public sealed partial class PickLineViewModel(
     private Task RetryAsync() => _retry?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand]
-    private Task NextAsync() => List?.NextToPick(LineId) is { } next
-        ? navigator.GoToAsync(Routes.NextLine(ListId, next.Id))
-        : navigator.GoToAsync(Routes.Back);
+    private Task NextAsync() => (List?.NextToPick(LineId), OpenLine, Close) switch
+    {
+        ({ } next, { } open, _) => open(next.Id),
+        ({ } next, null, _) => navigator.GoToAsync(Routes.NextLine(ListId, next.Id)),
+        (null, _, { } close) => close(),
+        _ => navigator.GoToAsync(Routes.Back),
+    };
 
     [RelayCommand]
     private Task BackToListsAsync() => navigator.GoToAsync(Routes.Lists);
@@ -380,10 +447,10 @@ public sealed partial class PickLineViewModel(
             {
                 Gone = "This line is no longer on the list.";
             }
-            else if (ScannedCode is { } code)
+            else if (Scanned is { } scan)
             {
-                ScannedCode = null; // once: a later visit starts from the line as Suki has it
-                Check(code, withFeedback: false);
+                Scanned = null; // once: a later visit starts from the line as Suki has it
+                Check(scan, withFeedback: false);
             }
         }
         catch (ApiProblemException e) when (e.Class == ErrorClass.Transient)

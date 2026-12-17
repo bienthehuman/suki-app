@@ -33,11 +33,13 @@ public sealed class PickLineTests
     public async Task A_wrong_barcode_says_so_and_sends_nothing()
     {
         var app = new StubSuki().Answer(HttpStatusCode.OK, One(List(5, "SO-5", 7, "Wes"))).BuildApp();
+        app.Suki.ProductsOffline = true; // so the item can't be named: the plain message stays
         var line = await OpenAsync(app);
         var sent = app.Suki.Sent.Count;
 
         line.Barcode = "4900000002";
         line.CheckBarcodeCommand.Execute(null);
+        await line.Naming;
         await line.ConfirmPickCommand.ExecuteAsync(null);
 
         Assert.Equal("Wrong item: that barcode isn't SKU-1.", line.ScanWrong);
@@ -95,7 +97,7 @@ public sealed class PickLineTests
         var pick = app.Suki.Sent[^1];
         Assert.Equal(HttpMethod.Post, pick.Method);
         Assert.Equal("/api/v1/pick-lists/5/lines/51/pick", pick.Path);
-        Assert.Equal("""{"barcode":"4900000001","qty":3}""", pick.Body);
+        Assert.Equal("""{"barcode":"4900000001","qty":3,"source":"manual"}""", pick.Body);
         Assert.True(Guid.TryParse(pick.IdempotencyKey, out _));
 
         Assert.Equal("Picked 3 of 3", line.Notice);
@@ -181,7 +183,7 @@ public sealed class PickLineTests
 
         var picks = app.Suki.Sent.Where(s => s.Path.EndsWith("/pick", StringComparison.Ordinal)).ToList();
         Assert.Equal(2, picks.Select(p => p.IdempotencyKey).Distinct().Count());
-        Assert.Equal("""{"barcode":"4900000001","qty":2}""", picks[^1].Body);
+        Assert.Equal("""{"barcode":"4900000001","qty":2,"source":"manual"}""", picks[^1].Body);
     }
 
     [Fact]

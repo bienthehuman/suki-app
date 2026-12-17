@@ -5,10 +5,12 @@ using Warehouse.ApiClient.PickLists;
 using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Navigation;
+using Warehouse.Core.Scanning;
+using Warehouse.Core.Stock;
 
 namespace Warehouse.Core.PickLists;
 
-public sealed class PickListService(Func<SukiClient> client, IdempotentAction actions) : IPickListService
+public sealed class PickListService(Func<SukiClient> client, IdempotentAction actions, IStockService stock) : IPickListService
 {
     public const int PageSize = 25;
 
@@ -40,15 +42,15 @@ public sealed class PickListService(Func<SukiClient> client, IdempotentAction ac
         return PickList.From(found?.Data ?? throw NoList("list"));
     }
 
-    public Task<ActionResult<PickList>> PickAsync(int listId, int lineId, string barcode, int qty, string? label = null, CancellationToken cancellationToken = default)
+    public Task<ActionResult<PickList>> PickAsync(int listId, int lineId, string barcode, int qty, ScanSource? source, string? label = null, CancellationToken cancellationToken = default)
     {
         var code = barcode.Trim();
 
-        // The body is part of the action: the same code and quantity reuse the key, anything else is new.
-        return actions.RunAsync($"pick:{listId}:{lineId}", PickBody(code, qty), label ?? $"a pick of {qty} on pick list {listId}", async (key, ct) =>
+        // The body is part of the action: the same code, quantity and source reuse the key, anything else is new.
+        return actions.RunAsync($"pick:{listId}:{lineId}", PickBody(code, qty, source), label ?? $"a pick of {qty} on pick list {listId}", async (key, ct) =>
         {
             var picked = await client().PickLists[listId].Lines[lineId].Pick.PostAsync(
-                new PickRequest { Barcode = code, Qty = qty },
+                new PickRequest { Barcode = code, Qty = qty, Source = Wire(source) },
                 config => config.Headers.Add(SukiApi.IdempotencyKeyHeader, key), ct).ConfigureAwait(false);
 
             return PickList.From(picked?.Data ?? throw NoList("pick"));
@@ -91,12 +93,14 @@ public sealed class PickListService(Func<SukiClient> client, IdempotentAction ac
         {
             case ("claim", [var list]):
                 return Then(await ClaimAsync(list, action.Label, cancellationToken).ConfigureAwait(false), _ => Place.Lists);
-            case ("pick", [var list, var line]) when ParsePickBody(action.Body) is var (code, qty):
-                return Then(await PickAsync(list, line, code, qty, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
+            case ("pick", [var list, var line]) when ParsePickBody(action.Body) is var (code, qty, source):
+                return Then(await PickAsync(list, line, code, qty, source, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
             case ("unpick", [var list, var line]):
                 return Then(await UnpickAsync(list, line, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
             case ("pack", [var order]):
                 return Then(await PackAsync(order, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
+            case (StockService.Scope, []) when StockService.ParseBody(action.Body) is { } lines:
+                return Then(await stock.CountAsync(lines, action.Label, cancellationToken).ConfigureAwait(false), _ => Place.Lists);
             case ("unpack", [var order]):
                 return Then(await UnpackAsync(order, action.Label, cancellationToken).ConfigureAwait(false), p => new Place(p.Id));
             default:
@@ -107,15 +111,33 @@ public sealed class PickListService(Func<SukiClient> client, IdempotentAction ac
         }
     }
 
-    private static string PickBody(string code, int qty) => $"{code}|{qty.ToString(CultureInfo.InvariantCulture)}";
+    /// <summary><c>code|qty|source</c>; a pick saved before 2B.2 is <c>code|qty</c>, and is sent again without a source.</summary>
+    private static string PickBody(string code, int qty, ScanSource? source) =>
+        $"{code}|{qty.ToString(CultureInfo.InvariantCulture)}" + (source is { } s ? $"|{s}" : "");
 
-    private static (string Code, int Qty)? ParsePickBody(string body)
+    private static (string Code, int Qty, ScanSource? Source)? ParsePickBody(string body)
     {
+        ScanSource? source = null;
         var bar = body.LastIndexOf('|');
+        if (bar > 0 && Enum.TryParse<ScanSource>(body.AsSpan(bar + 1), out var parsed) && Enum.IsDefined(parsed))
+        {
+            source = parsed;
+            body = body[..bar];
+            bar = body.LastIndexOf('|');
+        }
+
         return bar > 0 && int.TryParse(body.AsSpan(bar + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var qty)
-            ? (body[..bar], qty)
+            ? (body[..bar], qty, source)
             : null;
     }
+
+    private static PickSource? Wire(ScanSource? source) => source switch
+    {
+        ScanSource.Camera => PickSource.Camera,
+        ScanSource.Wedge => PickSource.Wedge,
+        ScanSource.Manual => PickSource.Manual,
+        _ => null,
+    };
 
     private static ActionResult<Place> Then<T>(ActionResult<T> result, Func<T, Place> place) =>
         new(result.Succeeded ? place(result.Value!) : null, result.Problem);

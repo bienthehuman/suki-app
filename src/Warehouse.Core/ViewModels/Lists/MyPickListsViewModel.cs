@@ -6,6 +6,7 @@ using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.PickLists;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Products;
 
 namespace Warehouse.Core.ViewModels.Lists;
 
@@ -24,10 +25,13 @@ public sealed partial class MyPickListsViewModel : ObservableObject
     private readonly Workplace _workplace;
     private readonly IdempotentAction _actions;
     private readonly AppLifecycle _lifecycle;
+    private readonly ProductCache _products;
 
     public MyPickListsViewModel(
-        IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs, Workplace workplace, IdempotentAction actions, AppLifecycle lifecycle)
+        IAuthService auth, IPickListService lists, INavigator navigator, IDialogs dialogs, Workplace workplace, IdempotentAction actions, AppLifecycle lifecycle,
+        ProductCache products)
     {
+        _products = products;
         _workplace = workplace;
         _actions = actions;
         _lifecycle = lifecycle;
@@ -121,9 +125,20 @@ public sealed partial class MyPickListsViewModel : ObservableObject
             }
         }
 
+        // The product cache, once after each launch or sign-in, in the background: the lists don't wait for it.
+        _ = _products.RefreshIfStaleAsync(CancellationToken.None);
+
         await LoadUnconfirmedAsync(cancellationToken);
         await Current.RefreshAsync(cancellationToken);
     }
+
+    /// <summary>A cycle count, from the toolbar.</summary>
+    [RelayCommand]
+    private Task ShowCycleCountAsync() => _navigator.GoToAsync(Routes.CycleCount);
+
+    /// <summary>The shift's scans, from the toolbar.</summary>
+    [RelayCommand]
+    private Task ShowScanHistoryAsync() => _navigator.GoToAsync(Routes.ScanHistory);
 
     [RelayCommand]
     private void Disappear() => _lifecycle.Resumed -= OnResumed;

@@ -21,7 +21,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | S1 | Device tokens expire 12 hours after they're issued (one shift), replacing the 30-day idle rule for device tokens. RBAC.md updated | 1.4 (test 5) | With no expiry in a shift, a 401 mid-session never happens for real (decision W3) | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
 | S2 | A request ID on every response (`X-Request-Id`), in the problem body as `instance` on 5xx, and in the log line | 2C | The Bug class needs an error ID to match a crash report to the server log | Not started |
 | S3 | A test-only middleware that drops the connection after a response is committed, when `APP_ENV` is `local` or `demo` and the request carries `X-Test-Drop-Response: 1` | 2A.1 (test 6) | Shows the two projects' guarantees working together, on demand | ✓ bienthehuman/suki#58, API 0.23.0, pinned here |
-| S4 | An optional `source` on the pick body (`camera`, `wedge`, `manual`; default `camera`), stored on the line and in the audit row | 2B.2 | Supervisors can see how often labels are keyed by hand (decision W19) | Not started |
+| S4 | An optional `source` on the pick body (`camera`, `wedge`, `manual`; default `camera`), stored on the line and in the audit row | 2B.2 | Supervisors can see how often labels are keyed by hand (decision W19) | bienthehuman/suki (slice 3.4), API 0.24.0 |
 
 ## Phase 0: Foundation
 
@@ -60,7 +60,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 | Batch | Slices |
 |---|---|
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
-| 2B Warehouse extras | **2B.1** Windows two-pane layout for packing stations. **2B.2** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3** Product cache and scan history. **2B.4** Cycle counts; **test 9** in the journey |
+| 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4 ✓** Cycle counts; **test 9** in the journey |
 | 2C Polish | Theme switch, accessibility labels and a TalkBack and Accessibility Insights pass, 200% text, background restore, Sentry with Suki's request ID (S2), sound and vibration settings |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
 
@@ -107,9 +107,22 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W20 | Repo name `suki-app`, product name **Suki Warehouse**, public on GitHub | README | Pairs with `suki` |
 | W21 | The whole answer is read inside each attempt (`WholeAnswerHandler`, slice 2A.1) | RELIABILITY | Found building test 6: Kiota reads the body after the pipeline, so an answer cut off mid-body escaped unretried and unclassed. Suki's answers are small, so buffering costs nothing |
 | W22 | A `Retry-After` over 5 seconds goes straight to Retry instead of being waited out | RELIABILITY | Waiting would outlast the 30-second budget and lose Suki's message |
-| W23 | Unconfirmed actions are offered on My pick lists (Retry or Discard), one at a time, oldest first; older than 12 hours they're dropped, without a scan-log note until 2B.3 | RELIABILITY, FLOWS | One place to find them, whatever screen they came from, and never sent unasked. Reopening the exact line after a restart waits for 2C's background restore |
+| W23 | Unconfirmed actions are offered on My pick lists (Retry or Discard), one at a time, oldest first; older than 12 hours they're dropped, with a note in the scan history (2B.3) | RELIABILITY, FLOWS | One place to find them, whatever screen they came from, and never sent unasked. Reopening the exact line after a restart waits for 2C's background restore |
 | W24 | A cancelled order shows the Gone state with its own message and the button back, rather than going back to the lists by itself | RELIABILITY, DESIGN_SYSTEM | The worker sees why the list vanished before it does. Spotted from the refetched list (`voided`, or the order `cancelled`), not from the 409's text |
 | W25 | The screen on view fetches again on return from the background from 2A.2, not 2C | RELIABILITY | It's the stale-data rule, and cheap: a lifecycle event in Core. 2C keeps restoring the place after the process was ended |
+| W26 | The two panes are the pick list and its open line (not the lists and a pick list) | FLOWS, DESIGN_SYSTEM | A station works through one order at a time: the lines stay in view while each is picked, and Pack sits under them. The detail is the same `PickLineViewModel` and form as the phone's line screen (ADR 0002) |
+| W27 | After a 401 on a wide window, login brings the worker back to the list with the line as its own screen, not in the pane | ARCHITECTURE | The place is rebuilt from routes (1.4), which don't know about panes. Rare at a station, and nothing is lost; worth revisiting with 2C's restore |
+| W28 | The wedge reads every key the window gets (Android's `DispatchKeyEvent`, Windows' `PreviewKeyDown` and `CharacterReceived`), not a hidden, always-focused `Entry` | FLOWS, ARCHITECTURE | A hidden field fights the barcode and quantity fields for focus and loses it on any tap; at the window level a scan works whatever has focus (test 8). A scan typed into a focused field still lands there too, but the scan replaces the field's text |
+| W29 | Windows stations stay silent: no beep from the app | DESIGN_SYSTEM | The USB scanner beeps on every read, and the flash and the words say match or wrong item. A sound for a wrong item can come with 2C's sound settings |
+| W30 | A pick saved before 2B.2 is sent again without a source, so Suki replays it under its key; every new pick sends one | RELIABILITY | Suki checks a replayed key's body: the same key with a source added would be refused, and the pick left unconfirmed |
+| W31 | The product cache is fetched whole, in the background, when My pick lists first opens after a launch or a sign-in, and a miss is asked of `by-barcode` | ARCHITECTURE | A warehouse's catalogue is small (Suki's demo has 320 products, 4 pages), so one fetch a shift is cheap, and the lists never wait for it. Fetching on login alone would miss a launch with this shift's token still saved. A failed fetch keeps the old cache: it only names things |
+| W32 | Scan history is its own screen, from My pick lists' toolbar, not part of Settings | FLOWS | Settings arrives with 2C; the history is useful now. Settings can link to it then |
+| W33 | A wrong item flashes and says the plain message at once; the product's name replaces it when the cache or Suki has it | FLOWS, DESIGN_SYSTEM | Feedback must never wait on the network. From the cache the name is there before the screen redraws |
+| W34 | Scan history stays on the device and is never sent to Suki | ARCHITECTURE | Suki already has each pick's source (S4) in its audit log; the wrong scans are the worker's own aid, and wiped with the shift |
+| W35 | Cycle count opens from My pick lists' toolbar, at `//lists/count`, not a tab of its own | FLOWS | The app has one tab for now; a count is occasional work beside picking. A bottom tab can come with Settings in 2C if counts get frequent |
+| W36 | One count at a time (scope `count`): a new count replaces an unconfirmed one | RELIABILITY | Counts are absolute: an older count sent after a newer one would set the stock back. The unconfirmed one is still offered on My pick lists until then |
+| W37 | A blind count: the screen never shows Suki's on-hand quantity | FLOWS | Showing it invites counting to the number. Suki says the difference after Submit |
+| W38 | Scanning a product already in the count adds 1; the number is set by hand for a box | FLOWS | Matches counting item by item with a scanner; a box is typed once instead of scanned 24 times |
 
 ## Phase 0 baseline checklist
 

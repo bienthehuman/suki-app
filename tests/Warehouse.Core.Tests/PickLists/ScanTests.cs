@@ -16,17 +16,19 @@ public sealed class ScanTests
     public async Task T3_a_wrong_barcode_from_the_camera_gives_red_feedback_and_makes_no_API_call()
     {
         var app = new StubSuki().Answer(HttpStatusCode.OK, One(List(5, "SO-5", 7, "Wes"))).BuildApp();
+        app.Suki.Catalogue.Add(("4900000002", "RICE-205", "Rice 25 kg"));
         var line = await OpenLineAsync(app);
         var flashes = Flashes(line);
         var sent = app.Suki.Sent.Count;
         app.Scanner.Results.Enqueue(ScanResult.Read("4900000002"));
 
         await line.ScanCommand.ExecuteAsync(null);
+        await line.Naming;
         await line.ConfirmPickCommand.ExecuteAsync(null);
 
         Assert.Equal([ScanFlash.Wrong], flashes);
         Assert.Equal(["wrong"], app.Feedback.Calls);
-        Assert.Equal("Wrong item: that barcode isn't SKU-1.", line.ScanWrong);
+        Assert.Equal("Wrong item: that is RICE-205, not SKU-1.", line.ScanWrong);
         Assert.False(line.CanConfirm);
         Assert.Equal(sent, app.Suki.Sent.Count);
     }
@@ -50,7 +52,7 @@ public sealed class ScanTests
         Assert.Equal(4, line.Quantity);
 
         await line.ConfirmPickCommand.ExecuteAsync(null);
-        Assert.Equal("""{"barcode":"4900000001","qty":4}""", app.Suki.Sent[^1].Body);
+        Assert.Equal("""{"barcode":"4900000001","qty":4,"source":"camera"}""", app.Suki.Sent[^1].Body);
     }
 
     [Fact]
@@ -122,14 +124,14 @@ public sealed class ScanTests
 
         await list.ScanCommand.ExecuteAsync(null);
 
-        Assert.Equal(["line?id=5&line=52&code=4900000002"], app.Navigator.Routes);
+        Assert.Equal(["line?id=5&line=52&code=4900000002&source=Camera"], app.Navigator.Routes);
         Assert.Equal(["match"], app.Feedback.Calls);
 
         // The line screen, opened by that route: matched already, without a second beep.
         var line = app.Get<PickLineViewModel>();
         line.ListId = 5;
         line.LineId = 52;
-        line.ScannedCode = "4900000002";
+        line.Scanned = new Scan("4900000002", ScanSource.Camera);
         await line.AppearCommand.ExecuteAsync(null);
 
         Assert.True(line.CanConfirm);
@@ -148,8 +150,9 @@ public sealed class ScanTests
         app.Scanner.Results.Enqueue(ScanResult.Read("4999999999"));
 
         await list.ScanCommand.ExecuteAsync(null);
+        await list.Naming;
 
-        Assert.Equal("Wrong item: no line on this list has that barcode.", list.ScanMessage);
+        Assert.Equal("Wrong item: no product in Suki has that barcode.", list.ScanMessage);
         Assert.Equal([ScanFlash.Wrong], flashes);
         Assert.Empty(app.Navigator.Routes);
         Assert.Equal(sent, app.Suki.Sent.Count);

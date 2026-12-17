@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.23.0",
+        "version": "0.24.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -7005,6 +7005,19 @@
                     },
                     "qty_picked": {
                         "type": "integer"
+                    },
+                    "pick_source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "How the last pick was scanned: camera, wedge or manual (S4). Null until picked.",
+                        "enum": [
+                            "camera",
+                            "wedge",
+                            "manual",
+                            null
+                        ]
                     }
                 },
                 "required": [
@@ -7015,7 +7028,8 @@
                     "name",
                     "unit",
                     "qty_to_pick",
-                    "qty_picked"
+                    "qty_picked",
+                    "pick_source"
                 ],
                 "title": "PickListLineResource"
             },
@@ -7093,6 +7107,10 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 1000000
+                    },
+                    "source": {
+                        "description": "How the barcode was scanned (S4); camera when left out.",
+                        "$ref": "#/components/schemas/PickSource"
                     }
                 },
                 "required": [
@@ -7100,6 +7118,16 @@
                     "qty"
                 ],
                 "title": "PickRequest"
+            },
+            "PickSource": {
+                "type": "string",
+                "description": "How a pick's barcode reached the server: the warehouse app's camera, a scanner typing it (wedge), or keyed in by hand.\n",
+                "enum": [
+                    "camera",
+                    "wedge",
+                    "manual"
+                ],
+                "title": "PickSource"
             },
             "PriceListItemResource": {
                 "type": "object",

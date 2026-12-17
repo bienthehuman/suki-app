@@ -15,6 +15,8 @@ public partial class AppShell : Shell
         // Pushed on top of the lists: //lists/pick?id= and //lists/pick/line?id=&line=.
         Routing.RegisterRoute(Routes.PickListRoute, typeof(Views.PickListPage));
         Routing.RegisterRoute(Routes.PickLineRoute, typeof(Views.PickLinePage));
+        Routing.RegisterRoute(Routes.ScanHistory, typeof(Views.ScanHistoryPage)); // //lists/history
+        Routing.RegisterRoute(Routes.CycleCount, typeof(Views.CycleCountPage)); // //lists/count
 #if DEBUG
         Routing.RegisterRoute(Routes.StyleGuide, typeof(Views.StyleGuidePage));
 #endif
