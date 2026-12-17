@@ -62,7 +62,7 @@
                     Text="Scan barcode"
                     Command="{Binding ScanCommand}"
                     IsVisible="{Binding CanScan}"
-                    HeightRequest="{StaticResource PrimaryTapTarget}"
+                    MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
                     Margin="0,8,0,0"
                     SemanticProperties.Description="Scan the barcode with the camera" />
                 <!-- No camera permission: why it's needed, the way to settings, and typing as the fallback. -->
@@ -92,8 +92,8 @@
                         Text="−"
                         Command="{Binding DecreaseCommand}"
                         IsEnabled="{Binding CanDecrease}"
-                        WidthRequest="{StaticResource PrimaryTapTarget}"
-                        HeightRequest="{StaticResource PrimaryTapTarget}"
+                        MinimumWidthRequest="{StaticResource PrimaryTapTarget}"
+                        MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
                         SemanticProperties.Description="One fewer" />
                     <Border Grid.Column="1" Style="{StaticResource Field}">
                         <Entry
@@ -108,8 +108,8 @@
                         Text="+"
                         Command="{Binding IncreaseCommand}"
                         IsEnabled="{Binding CanIncrease}"
-                        WidthRequest="{StaticResource PrimaryTapTarget}"
-                        HeightRequest="{StaticResource PrimaryTapTarget}"
+                        MinimumWidthRequest="{StaticResource PrimaryTapTarget}"
+                        MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
                         SemanticProperties.Description="One more" />
                 </Grid>
 

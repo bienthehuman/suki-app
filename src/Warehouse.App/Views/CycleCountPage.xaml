@@ -26,7 +26,7 @@
                         Text="Scan barcode"
                         Command="{Binding ScanCommand}"
                         IsVisible="{Binding CanScan}"
-                        HeightRequest="{StaticResource PrimaryTapTarget}"
+                        MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
                         SemanticProperties.Description="Scan a product's barcode with the camera" />
                     <controls:Banner Kind="Warning" Text="{Binding CameraProblem}" ActionText="{Binding CameraActionText}" ActionCommand="{Binding OpenCameraSettingsCommand}" />
 
@@ -76,9 +76,9 @@
                                     Text="−"
                                     Command="{Binding DecreaseCommand}"
                                     IsEnabled="{Binding CanDecrease}"
-                                    WidthRequest="{StaticResource PrimaryTapTarget}"
-                                    HeightRequest="{StaticResource PrimaryTapTarget}"
-                                    SemanticProperties.Description="One fewer" />
+                                    MinimumWidthRequest="{StaticResource PrimaryTapTarget}"
+                                    MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
+                                    SemanticProperties.Description="{Binding Product.Sku, StringFormat='One fewer {0}'}" />
                                 <Border Grid.Column="1" Style="{StaticResource Field}">
                                     <Entry
                                         Text="{Binding Qty}"
@@ -91,11 +91,12 @@
                                     Grid.Column="2"
                                     Text="+"
                                     Command="{Binding IncreaseCommand}"
-                                    WidthRequest="{StaticResource PrimaryTapTarget}"
-                                    HeightRequest="{StaticResource PrimaryTapTarget}"
-                                    SemanticProperties.Description="One more" />
+                                    MinimumWidthRequest="{StaticResource PrimaryTapTarget}"
+                                    MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
+                                    SemanticProperties.Description="{Binding Product.Sku, StringFormat='One more {0}'}" />
                             </Grid>
-                            <Label Text="{Binding Problem}" Style="{StaticResource FieldError}" IsVisible="{Binding Problem, Converter={StaticResource IsNotNull}}" />
+                            <!-- Not read out one by one: the banner above says how many, and each row reads with its problem. -->
+                            <Label Text="{Binding Problem}" Style="{StaticResource FieldError}" controls:Announce.Changes="False" IsVisible="{Binding Problem, Converter={StaticResource IsNotNull}}" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>

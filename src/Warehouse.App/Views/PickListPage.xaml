@@ -33,7 +33,7 @@
                                 Text="Scan barcode"
                                 Command="{Binding ScanCommand}"
                                 IsVisible="{Binding CanScan}"
-                                HeightRequest="{StaticResource PrimaryTapTarget}"
+                                MinimumHeightRequest="{StaticResource PrimaryTapTarget}"
                                 SemanticProperties.Description="Scan an item to open its line" />
                             <controls:Banner Kind="Warning" Text="{Binding ScanMessage}" ActionText="{Binding CameraActionText}" ActionCommand="{Binding OpenCameraSettingsCommand}" />
                             <controls:Banner Kind="Success" Text="{Binding AllPickedText}" />

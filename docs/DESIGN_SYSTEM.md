@@ -101,10 +101,13 @@ Every screen has all of these, and the style-guide page shows each one.
 
 ## Accessibility
 
-- Every control has `SemanticProperties.Description`; screen titles are headings (`SemanticProperties.HeadingLevel`).
+- Every input has `SemanticProperties.Description`; a button is read by its text, so text that isn't a word ("−", "+") needs one too, and a stepper in a list names what it changes ("One more RICE-101"). A list row is one description with its state.
+- The screen's name is its navigation-bar title, read when the screen opens. Headings (`SemanticProperties.HeadingLevel`) mark the sections within a screen: Settings' Theme, Scan feedback and Account; the SKU on the line being picked; the app's name on the login screen (decision W43).
+- What appears while a screen is open is read out without moving focus (`SemanticScreenReader.Announce`): every banner, and every `FieldError` label, which carries `controls:Announce` in its style, so a wrong scan is heard at once (decision W44). The cycle count's per-row problems opt out: the banner above says how many.
+- Nothing that holds text has a fixed height or width; tap targets are minimums, and button text wraps, so layouts hold at 200% text (decision W45).
 - Colour is never the only signal (see scan feedback).
-- A keyboard pass on Windows: every action reachable by Tab and Enter, with a visible focus ring in `Accent`.
-- Checked by hand each gate with TalkBack (Android) and Accessibility Insights (Windows). There is no automated axe for MAUI, so the checklist is in the PR template for screen slices.
+- A keyboard pass on Windows: every action reachable by Tab and Enter, with WinUI's high-visibility focus ring in `Accent` (set in `Platforms/Windows/App.xaml`; high-contrast themes keep their own).
+- `AccessibilityTests` reads the XAML in CI: descriptions, fixed sizes, wrapping button styles. The rest is checked by hand with TalkBack (Android) and Accessibility Insights (Windows), at each gate and for each screen slice, from the checklist in the PR template. There is no automated axe for MAUI.
 
 ## Style-guide page
 

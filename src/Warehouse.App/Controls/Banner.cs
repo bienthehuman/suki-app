@@ -86,8 +86,17 @@ public sealed class Banner : ContentView
         set => SetValue(SecondaryCommandProperty, value);
     }
 
+    private string? _spoken;
+
     private void Update()
     {
+        // A banner that appears while the page is on screen is read out: an error, a retry, a confirmation.
+        if (Text != _spoken)
+        {
+            _spoken = Text;
+            Announce.Say(this, Text is null ? null : $"{Kind}: {Text}");
+        }
+
         IsVisible = !string.IsNullOrEmpty(Text);
         _label.Text = Text;
         _border.SetDynamicResource(StyleProperty, $"Banner{Kind}");
