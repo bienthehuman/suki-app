@@ -1,16 +1,15 @@
-using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 
 namespace Warehouse.App;
 
 public partial class AppShell : Shell
 {
-    private readonly IAuthService _auth;
+    private readonly Launch _launch;
 
-    public AppShell(IAuthService auth)
+    public AppShell(Launch launch)
     {
         InitializeComponent();
-        _auth = auth;
+        _launch = launch;
 
         // Pushed on top of the lists: //lists/pick?id= and //lists/pick/line?id=&line=.
         Routing.RegisterRoute(Routes.PickListRoute, typeof(Views.PickListPage));
@@ -24,13 +23,13 @@ public partial class AppShell : Shell
         Loaded += OnLoaded;
     }
 
-    /// <summary>Opens on login; a device still holding this shift's token goes straight to its lists.</summary>
+    /// <summary>
+    /// Opens on login; a device still holding this shift's token goes to its lists, or back to the list and
+    /// line it was on if Android ended the app in the background (Core's Launch, 2C.3).
+    /// </summary>
     private async void OnLoaded(object? sender, EventArgs e)
     {
         Loaded -= OnLoaded;
-        if (await _auth.IsSignedInAsync())
-        {
-            await GoToAsync(Routes.Lists, animate: false);
-        }
+        await _launch.OpenAsync();
     }
 }
