@@ -50,6 +50,12 @@ public sealed class PreferencesAppSettings(IPreferences preferences) : IAppSetti
         set => preferences.Set("vibration", value);
     }
 
+    public string? Place
+    {
+        get => preferences.Get<string?>("place", null);
+        set => Set("place", value);
+    }
+
     private void Set(string key, string? value)
     {
         if (value is null)

@@ -111,7 +111,9 @@ The pending action survives the app being killed. On the next launch My pick lis
 
 ## Screen state
 
-The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). The place is kept in memory. After the app is killed it isn't reopened as such: an unconfirmed action is offered on the lists, and Retry opens its pick list (2A.1). Back from the background, the screen on view fetches again (2A.2, [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data)); restoring the place after Android ends the process while it is in the background comes in 2C.
+The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). Back from the background, the screen on view fetches again (2A.2, [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data)).
+
+The place is also kept on the device (`IAppSettings.Place`, in `Preferences`), with who was signed in and when, so a launch after Android ended the process in the background goes back to it (2C.3). Core's `Launch` decides the first screen: not signed in, login, and signing in again as the same person returns to the place; signed in, the place's routes, each screen fetching its list again. The place isn't reopened when it is older than one shift (12 hours), when it was kept by another account, or when an action Suki never confirmed is waiting: that opens the lists, where Retry is offered and opens its pick list (2A.1, W23). Sign-out forgets it. A cycle count, Settings and the scan history aren't places: the app reopens on the lists under them (W46).
 
 ## Builds and releases
 

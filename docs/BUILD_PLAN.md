@@ -61,7 +61,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 |---|---|
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
 | 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4 ✓** Cycle counts; **test 9** in the journey |
-| 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2 ✓** Accessibility: labels and announcements, layouts for 200% text, the Windows focus ring, `AccessibilityTests`, and the hand-check checklist in the PR template (the TalkBack and Accessibility Insights pass itself is by hand, before Gate 2). **2C.3** Background restore: reopen the place after the process was ended. **2C.4** Sentry with Suki's request ID (S2) |
+| 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2 ✓** Accessibility: labels and announcements, layouts for 200% text, the Windows focus ring, `AccessibilityTests`, and the hand-check checklist in the PR template (the TalkBack and Accessibility Insights pass itself is by hand, before Gate 2). **2C.3 ✓** Background restore: the place kept on the device, reopened at launch within the shift (`Launch`, `RestoreTests`). **2C.4** Sentry with Suki's request ID (S2) |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
 
 ## Acceptance tests
@@ -130,6 +130,7 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W43 | The navigation-bar title names the screen; in-page headings mark sections only, so a one-section screen has none | DESIGN_SYSTEM | Repeating the title as a heading in the page shows it twice. The TalkBack pass confirms the title is read on opening; if not, each screen gets a heading |
 | W44 | Banners and field errors are announced as they appear, without moving focus | DESIGN_SYSTEM | A worker using a screen reader would otherwise never hear a wrong scan or a dropped answer. Moving focus would lose their place in the form |
 | W45 | Tap targets are minimum sizes and button text wraps, never fixed heights | DESIGN_SYSTEM | At 200% text a 56 dp button cuts off "Back to my pick lists"; a taller button costs nothing |
+| W46 | At launch the app reopens the last list and line, kept in `Preferences` with the account and time, unless it is older than 12 hours, another account's, or an unconfirmed action is waiting (that opens the lists); counts, Settings and the history aren't reopened, and on a wide window the line opens as its own screen (as W27) | ARCHITECTURE, FLOWS | The same resume as after a 401, so one path is tested. The Retry banner must stay in view. A half-done count is in memory only, so there's nothing to reopen |
 
 ## Phase 0 baseline checklist
 

@@ -19,6 +19,8 @@ public sealed class InMemoryAppSettings : IAppSettings
     public bool Sound { get; set; } = true;
 
     public bool Vibration { get; set; } = true;
+
+    public string? Place { get; set; }
 }
 
 public sealed class FakePlatform : IPlatformInfo

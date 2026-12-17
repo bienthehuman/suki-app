@@ -23,4 +23,10 @@ public interface IAppSettings
 
     /// <summary>Settings › Vibration: the scan pulses. On until switched off.</summary>
     bool Vibration { get; set; }
+
+    /// <summary>
+    /// Where the worker last was, kept by <see cref="Navigation.Workplace"/> so a launch after Android ended
+    /// the process can reopen it (2C.3). Its own format; null when there's nothing to reopen.
+    /// </summary>
+    string? Place { get; set; }
 }

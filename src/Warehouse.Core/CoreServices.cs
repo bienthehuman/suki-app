@@ -31,6 +31,7 @@ public static class CoreServices
     {
         services.AddSingleton<IServerAddress, SettingsServerAddress>();
         services.AddSingleton<Workplace>();
+        services.AddSingleton<Launch>();
         services.TryAddSingleton<ISessionExpiry, SessionResume>(); // before AddSukiApi's no-op default
         services.AddSukiApi(configureApi);
         services.AddSingleton<IAuthService, AuthService>();
