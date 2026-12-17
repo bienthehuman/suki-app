@@ -58,7 +58,7 @@ Sizes scale with the system font setting; layouts are tested at 200%.
 | Space between tap targets | At least 8 dp |
 | Screen gutter | 16 dp on phones, 24 on Windows |
 | Corner radius | 8 dp |
-| Windows two-pane | List pane 360 wide, detail fills the rest, from a window width of 900 |
+| Windows two-pane | List pane 360 wide on `Surface2`, detail fills the rest, from a window width of 900. The open line's row has a 2 dp `Accent` border; with none open, the detail pane says "Choose a line, or scan an item, to pick it here." The detail is the pick line form itself (`PickLineView`), so both sizes show the same thing |
 
 ## Scan feedback
 
@@ -69,7 +69,7 @@ Sizes scale with the system font setting; layouts are tested at 200%.
 | Not in the catalog | `Danger` flash | Two low beeps | 2 long pulses | "Unknown barcode" |
 | Server confirmed | Line turns `AccentSoft` with a check | None | None | "Picked 6 of 6" |
 
-Sound and vibration have switches in settings. Flashes respect reduced motion by showing a solid banner for the same time instead.
+Sound and vibration have switches in settings (2C). The flash is a solid colour shown and hidden, with no animation, so it needs no reduced-motion variant; the text on the page says the same thing. A wrong item is named from the product cache: "Wrong item: that is RICE-205, not SKU-101." If the cache doesn't know the code, the message says "Wrong item: that barcode isn't SKU-101." until Suki answers, and keeps it offline. The beeps come from Android's tone generator: a short beep for a match, its low negative-acknowledge tone twice for a wrong item. Windows stations stay silent: the USB scanner beeps on each read, and the flash and the words say match or wrong item (decision W29).
 
 ## Components
 
@@ -78,11 +78,11 @@ Sound and vibration have switches in settings. Flashes respect reduced motion by
 | Primary button | Full width on phones, bottom of the screen. Loading state keeps the size and shows a spinner and *Sending…* |
 | Quantity stepper | −, the number, +, each 56 dp. Typing is allowed. Capped at what is left on the line |
 | Pick line row | SKU, name, `picked / to pick`, a badge. The whole row is the tap target |
+| Scan history row | The time in the code face, what came of the scan, then the code and how it was scanned in the caption style. "✓ Match" in `AccentText`, or "Check" in `WarningText`: a word as well as a colour. Not a tap target |
 | Banner | Inline at the top of the screen: info, warning (sending, retry), error, success |
 | Toast | Brief confirmations only. Errors are banners, never toasts that vanish |
-| Retry banner | "No connection. Tap Retry; it won't double-count." with a **Retry** button |
+| Retry banner | Warning colours. "No connection. Tap Retry; it won't double-count." with a **Retry** button. On My pick lists, for an action Suki never answered: "Suki hasn't confirmed {the action}. Tap Retry; it won't double-count." with **Retry** and a quieter **Discard** (the banner's second action, a link button) |
 | Confirm sheet | For pack, unpack, unpick and logout. Names the thing it acts on |
-| Scan field | The hidden, always-focused `Entry` for wedge scanners, with a visible "Ready to scan" hint |
 | Empty state | One sentence on what belongs here, and the action that fills it |
 
 ## UX states
@@ -95,7 +95,7 @@ Every screen has all of these, and the style-guide page shows each one.
 | Empty | "No pick lists assigned to you. Claim one from Unassigned." |
 | Error | Error banner with the server's detail and, for the Bug class, the error ID |
 | Offline | Retry banner; the last good data stays visible but marked *not current* |
-| Gone | "This list was reassigned or cancelled." and a button back to my pick lists |
+| Gone | "This list was reassigned or cancelled." and a button back to my pick lists. When the fetched list shows the order cancelled: "This order was cancelled. There's nothing more to pick or pack on it." |
 | Signed out | Login, with a note that work resumes where it left off |
 | Destructive confirm | Confirm sheet |
 

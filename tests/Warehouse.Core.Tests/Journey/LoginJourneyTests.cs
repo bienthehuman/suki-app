@@ -10,6 +10,7 @@ namespace Warehouse.Core.Tests.Journey;
 /// The skeleton's journey: log in, use the token, log out, against a real Suki. Each test signs in at
 /// most once, because Suki allows 5 sign-ins a minute per email. Grows into the full pick in slice 1.4.
 /// </summary>
+[Collection(RealSuki.Collection)]
 public sealed class LoginJourneyTests
 {
     [JourneyFact]
@@ -28,9 +29,26 @@ public sealed class LoginJourneyTests
         Assert.Equal([Routes.Lists], suki.Navigator.Routes);
 
         var lists = suki.Get<MyPickListsViewModel>();
-        await lists.LoadCommand.ExecuteAsync(null);
-        Assert.Null(lists.Error);
-        Assert.EndsWith($"({RealSuki.WarehouseEmail})", lists.SignedInAs, StringComparison.Ordinal);
+        await lists.AppearCommand.ExecuteAsync(null);
+        Assert.Null(lists.Mine.Error);
+        Assert.True(lists.Mine.HasLoaded);
+        Assert.StartsWith("Signed in as ", lists.SignedInAs, StringComparison.Ordinal);
+
+        // Slice 1.1: claim an unassigned list and find it in Mine. Suki's demo seed has a few; a local
+        // database that has run this often may have none left, and then the tab says so.
+        await lists.ShowUnassignedCommand.ExecuteAsync(null);
+        Assert.Null(lists.Unassigned.Error);
+        if (lists.Unassigned.Items.FirstOrDefault() is { } unassigned)
+        {
+            await unassigned.ClaimCommand.ExecuteAsync(null);
+            Assert.Null(lists.ClaimError);
+            Assert.True(lists.IsMineSelected);
+            Assert.Contains(lists.Mine.Items, i => i.List.Id == unassigned.List.Id);
+        }
+        else
+        {
+            Assert.True(lists.Unassigned.IsEmpty);
+        }
 
         await lists.SignOutCommand.ExecuteAsync(null);
         Assert.Null(suki.Tokens.Token);

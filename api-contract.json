@@ -1,8 +1,8 @@
 {
   "$comment": "The Suki API contract this app is generated from (ADR 0004). Bump `ref` (a full commit SHA, which actions/checkout needs) in its own PR, linking Suki's API_CHANGELOG entry, then run `make client`.",
   "repository": "bienthehuman/suki",
-  "ref": "0d22c79222a3fce999e10b67df0aa6a72dd09c05",
-  "apiVersion": "0.23.0",
+  "ref": "1d4523284fd128da80b1ee787ee7ee953e6a54ef",
+  "apiVersion": "0.24.0",
   "spec": "api/openapi.json",
   "include": [
     "/auth/tokens#POST",

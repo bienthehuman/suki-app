@@ -17,6 +17,12 @@ public sealed class RealSuki
 {
     public const string BaseUrlVariable = "SUKI_BASE_URL";
 
+    /// <summary>
+    /// The journey tests share one Suki and its demo lists, so they run one after another: two tests
+    /// picking from the same list at once would see each other's picks.
+    /// </summary>
+    public const string Collection = "One Suki at a time";
+
     /// <summary>Suki's demo warehouse user (Suki README); the demo password is Suki's DEMO_PASSWORD.</summary>
     public const string WarehouseEmail = "warehouse@suki.test";
 
@@ -30,12 +36,15 @@ public sealed class RealSuki
         services.AddSingleton<IPlatformInfo>(new FakePlatform { DeviceModel = $"journey-{Guid.NewGuid():N}"[..20] });
         services.AddSingleton<INavigator>(Navigator);
         services.AddSingleton<IDialogs>(Dialogs);
-        services.AddSingleton<ISessionExpiry>(Expiry);
         services.AddWarehouseCore();
+        services.AddHttpClient(SukiApi.ClientName).AddHttpMessageHandler(Drops.NewHandler);
         Services = services.BuildServiceProvider();
     }
 
     public IServiceProvider Services { get; }
+
+    /// <summary>Suki's test-only dropped answers (S3), for test 6.</summary>
+    public DropResponses Drops { get; } = new();
 
     public SukiClient Client => Get<SukiClient>();
 
@@ -46,8 +55,6 @@ public sealed class RealSuki
     public RecordingNavigator Navigator { get; } = new();
 
     public ScriptedDialogs Dialogs { get; } = new();
-
-    public RecordingSessionExpiry Expiry { get; } = new();
 
     public static string Password => Environment.GetEnvironmentVariable("SUKI_DEMO_PASSWORD") ?? "password";
 

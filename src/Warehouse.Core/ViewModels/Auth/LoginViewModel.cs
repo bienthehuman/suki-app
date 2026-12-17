@@ -12,7 +12,7 @@ namespace Warehouse.Core.ViewModels.Auth;
 /// The login screen (docs/FLOWS.md › Screens, test 1). It remembers the email and the server, never the
 /// password, and stores the token only when Suki issues one.
 /// </summary>
-public sealed partial class LoginViewModel(IAuthService auth, IAppSettings settings, IPlatformInfo platform, INavigator navigator)
+public sealed partial class LoginViewModel(IAuthService auth, IAppSettings settings, IPlatformInfo platform, INavigator navigator, Workplace workplace)
     : ObservableObject
 {
     [ObservableProperty]
@@ -89,7 +89,12 @@ public sealed partial class LoginViewModel(IAuthService auth, IAppSettings setti
 
         settings.LastEmail = Email.Trim();
         Password = "";
-        await navigator.GoToAsync(Routes.Lists);
+
+        // After a 401, back to the same list and line, each fetched again by its screen (test 5).
+        foreach (var route in workplace.TakeResume(settings.LastEmail).Routes)
+        {
+            await navigator.GoToAsync(route);
+        }
     }
 
     private static string Explain(ApiProblemException e, string server) => e.Class switch

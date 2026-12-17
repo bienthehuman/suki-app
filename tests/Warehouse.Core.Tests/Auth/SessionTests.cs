@@ -12,14 +12,14 @@ public sealed class SessionTests
     [Fact]
     public async Task The_landing_screen_shows_who_is_signed_in()
     {
-        var app = new StubSuki().Answer(HttpStatusCode.OK, Me).BuildApp();
+        var app = new StubSuki().Answer(HttpStatusCode.OK, Me).Answer(HttpStatusCode.OK, SukiJson.Page(null)).BuildApp();
         app.Suki.Tokens.Token = "1|abc";
         var lists = app.Get<MyPickListsViewModel>();
 
-        await lists.LoadCommand.ExecuteAsync(null);
+        await lists.AppearCommand.ExecuteAsync(null);
 
-        Assert.Equal("Signed in as Wes Warehouse (warehouse@suki.test)", lists.SignedInAs);
-        Assert.Equal("Bearer 1|abc", app.Suki.Sent.Single().Authorization);
+        Assert.Equal("Signed in as Wes Warehouse", lists.SignedInAs);
+        Assert.All(app.Suki.Sent, s => Assert.Equal("Bearer 1|abc", s.Authorization));
     }
 
     [Fact]
@@ -65,17 +65,17 @@ public sealed class SessionTests
     }
 
     [Fact]
-    public async Task A_401_clears_the_token_and_reports_the_session_expired_once()
+    public async Task A_401_clears_the_token_and_goes_to_login_once()
     {
         var app = new StubSuki().Problem(401, "unauthenticated", "Unauthenticated.").BuildApp();
         app.Suki.Tokens.Token = "1|abc";
         var lists = app.Get<MyPickListsViewModel>();
 
-        await lists.LoadCommand.ExecuteAsync(null);
+        await lists.Mine.RefreshAsync();
 
         Assert.Null(app.Suki.Tokens.Token);
-        Assert.Equal(1, app.Expiry.Count);
-        Assert.Null(lists.Error);
+        Assert.Equal([Routes.Login], app.Navigator.Routes);
+        Assert.Null(lists.Mine.Error);
     }
 
     [Fact]
@@ -86,6 +86,6 @@ public sealed class SessionTests
         await app.Get<Core.Auth.IAuthService>().IsSignedInAsync();
         await Assert.ThrowsAsync<Core.Api.ApiProblemException>(() => app.Get<Core.Auth.IAuthService>().LoginAsync("a@b.c", "x"));
 
-        Assert.Equal(0, app.Expiry.Count);
+        Assert.Empty(app.Navigator.Routes);
     }
 }

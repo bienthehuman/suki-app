@@ -4,7 +4,7 @@
 
 Pick, pack and count against [Suki](https://github.com/bienthehuman/suki). A .NET MAUI app for warehouse staff on Android handhelds and Windows packing stations, and the second client of Suki's API: one backend, two very different clients, one written contract.
 
-> **Status:** walking skeleton (phase 0). Design in [`docs/`](docs/README.md); progress in the [build plan](docs/BUILD_PLAN.md).
+> **Status:** proof of concept done ([v0.5.0](https://github.com/bienthehuman/suki-app/releases/tag/v0.5.0): claim a pick list, scan and pick each line, pack, and back where you were after a 401); reliability (phase 2) is next. Design in [`docs/`](docs/README.md); progress in the [build plan](docs/BUILD_PLAN.md).
 
 ## What it shows
 

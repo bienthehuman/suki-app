@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Warehouse.App.Views.PickLinePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Warehouse.App.Controls"
+    xmlns:views="clr-namespace:Warehouse.App.Views"
+    xmlns:vm="clr-namespace:Warehouse.Core.ViewModels.Picking;assembly=Warehouse.Core"
+    x:DataType="vm:PickLineViewModel"
+    Title="{Binding Title}">
+
+    <Grid>
+        <views:PickLineView />
+
+        <!-- The scan flash, over everything. -->
+        <controls:ScanFlashOverlay x:Name="Flash" />
+    </Grid>
+</ContentPage>

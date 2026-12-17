@@ -1,6 +1,7 @@
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Scanning;
 using Warehouse.Core.Settings;
 
 namespace Warehouse.Core.Tests.Support;
@@ -48,13 +49,37 @@ public sealed class ScriptedDialogs : IDialogs
     }
 }
 
-public sealed class RecordingSessionExpiry : ISessionExpiry
+/// <summary>Whether the display is being kept on, and every change.</summary>
+public sealed class RecordingScreenAwake : IScreenAwake
 {
-    public int Count { get; private set; }
+    public List<bool> Changes { get; } = [];
 
-    public Task SessionExpiredAsync()
-    {
-        Count++;
-        return Task.CompletedTask;
-    }
+    public bool IsOn => Changes.Count > 0 && Changes[^1];
+
+    public void KeepOn(bool keepOn) => Changes.Add(keepOn);
+}
+
+/// <summary>The camera, answering each scan from a queue the test fills, and counting the settings visits.</summary>
+public sealed class ScriptedScanner : IBarcodeSource
+{
+    public Queue<ScanResult> Results { get; } = new();
+
+    public bool IsAvailable { get; set; } = true;
+
+    public int SettingsOpened { get; private set; }
+
+    public Task<ScanResult> ScanAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(Results.Count > 0 ? Results.Dequeue() : ScanResult.Cancelled);
+
+    public void OpenAppSettings() => SettingsOpened++;
+}
+
+/// <summary>Every sound-and-vibration call, as "match" or "wrong".</summary>
+public sealed class RecordingFeedback : IFeedback
+{
+    public List<string> Calls { get; } = [];
+
+    public void Match() => Calls.Add("match");
+
+    public void Wrong() => Calls.Add("wrong");
 }

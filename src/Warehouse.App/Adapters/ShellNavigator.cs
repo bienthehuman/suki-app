@@ -1,21 +1,20 @@
-using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 
 namespace Warehouse.App.Adapters;
 
 /// <summary>Shell routes for Core's <see cref="Routes"/>, always on the UI thread.</summary>
-public sealed class ShellNavigator : INavigator, ISessionExpiry
+/// <remarks>A 401 comes here through Core's SessionResume, which keeps the screen to return to first.</remarks>
+public sealed class ShellNavigator : INavigator
 {
     public Task GoToAsync(string route) =>
-        MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(route));
-
-    /// <summary>A 401: back to login. Returning to the same screen afterwards is slice 1.4.</summary>
-    public Task SessionExpiredAsync() =>
         MainThread.InvokeOnMainThreadAsync(async () =>
         {
-            if (Shell.Current?.CurrentState.Location.OriginalString.StartsWith(Routes.Login, StringComparison.Ordinal) == false)
+            // Several requests can fail with a 401 at once: go to login once.
+            if (route == Routes.Login && Shell.Current?.CurrentState.Location.OriginalString.StartsWith(Routes.Login, StringComparison.Ordinal) == true)
             {
-                await Shell.Current.GoToAsync(Routes.Login);
+                return;
             }
+
+            await Shell.Current!.GoToAsync(route);
         });
 }

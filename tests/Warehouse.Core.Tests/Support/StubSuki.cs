@@ -2,20 +2,24 @@ using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Warehouse.ApiClient;
+using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Scanning;
 using Warehouse.Core.Settings;
 
 namespace Warehouse.Core.Tests.Support;
 
 /// <summary>What one attempt looked like on the wire.</summary>
-public sealed record SentRequest(HttpMethod Method, string Path, string? Authorization, string? IdempotencyKey, string Body);
+public sealed record SentRequest(HttpMethod Method, string Path, string? Authorization, string? IdempotencyKey, string Body, string Query = "");
 
 /// <summary>
 /// Suki's side of the wire for pipeline tests: answers queued in order (the last one repeats),
 /// every attempt recorded. The real pipeline from AddSukiApi runs on top, with no backoff delay.
+/// Product requests (the product cache, 2B.3) are answered apart, from <see cref="Catalogue"/>, and
+/// recorded in <see cref="ProductRequests"/>: they happen in the background, so they don't take queued answers.
 /// </summary>
 public sealed class StubSuki : HttpMessageHandler
 {
@@ -23,6 +27,15 @@ public sealed class StubSuki : HttpMessageHandler
     private Func<HttpResponseMessage>? _last;
 
     public List<SentRequest> Sent { get; } = [];
+
+    /// <summary>Suki's products. <c>GET /products</c> pages them two at a time; by-barcode finds one, or 404s.</summary>
+    public List<(string Barcode, string Sku, string Name)> Catalogue { get; } = [];
+
+    /// <summary>Paths and queries of the product requests, in order.</summary>
+    public List<string> ProductRequests { get; } = [];
+
+    /// <summary>When set, every product request fails like a dropped connection.</summary>
+    public bool ProductsOffline { get; set; }
 
     public InMemoryTokenStore Tokens { get; } = new();
 
@@ -63,13 +76,19 @@ public sealed class StubSuki : HttpMessageHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        if (request.RequestUri!.AbsolutePath.StartsWith("/api/v1/products", StringComparison.Ordinal))
+        {
+            return AnswerProducts(request);
+        }
+
         var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
         Sent.Add(new SentRequest(
             request.Method,
             request.RequestUri!.AbsolutePath,
             request.Headers.Authorization?.ToString(),
             request.Headers.TryGetValues(SukiApi.IdempotencyKeyHeader, out var keys) ? keys.Single() : null,
-            body));
+            body,
+            Uri.UnescapeDataString(request.RequestUri.Query)));
 
         _last = _answers.Count > 0 ? _answers.Dequeue() : _last ?? throw new InvalidOperationException("No answer queued.");
         var response = _last();
@@ -78,20 +97,67 @@ public sealed class StubSuki : HttpMessageHandler
         return response;
     }
 
+    private HttpResponseMessage AnswerProducts(HttpRequestMessage request)
+    {
+        var uri = request.RequestUri!;
+        lock (ProductRequests)
+        {
+            ProductRequests.Add(uri.AbsolutePath + Uri.UnescapeDataString(uri.Query));
+        }
+
+        if (ProductsOffline)
+        {
+            throw new HttpRequestException("offline");
+        }
+
+        const string byBarcode = "/api/v1/products/by-barcode/";
+        if (uri.AbsolutePath.StartsWith(byBarcode, StringComparison.Ordinal))
+        {
+            var code = Uri.UnescapeDataString(uri.AbsolutePath[byBarcode.Length..]);
+            var found = Catalogue.Where(p => p.Barcode == code).Select(ProductJson).FirstOrDefault();
+            return found is null
+                ? Reply(request, HttpStatusCode.NotFound, """{"type":"https://suki.test/problems/not-found","title":"Not found","status":404,"detail":"No such product."}""", "application/problem+json")
+                : Reply(request, HttpStatusCode.OK, "{\"data\":" + found + "}");
+        }
+
+        var cursor = System.Web.HttpUtility.ParseQueryString(uri.Query)["cursor"];
+        var from = int.TryParse(cursor, out var at) ? at : 0;
+        var page = Catalogue.Skip(from).Take(2).Select(ProductJson);
+        var next = from + 2 < Catalogue.Count ? $"\"{from + 2}\"" : "null";
+        return Reply(request, HttpStatusCode.OK, "{\"data\":[" + string.Join(",", page) + "],\"meta\":{\"limit\":2,\"next_cursor\":" + next + ",\"prev_cursor\":null}}");
+    }
+
+    private static string ProductJson((string Barcode, string Sku, string Name) p) =>
+        $$"""{"id":{{ProductId(p.Barcode)}},"sku":"{{p.Sku}}","barcode":"{{p.Barcode}}","name":"{{p.Name}}","unit":"pc","is_active":true}""";
+
+    /// <summary>A stub product's id: the last three digits of its barcode, e.g. 205 for 4800000205.</summary>
+    public static int ProductId(string barcode) => int.Parse(barcode[^3..], System.Globalization.CultureInfo.InvariantCulture);
+
+    private static HttpResponseMessage Reply(HttpRequestMessage request, HttpStatusCode status, string json, string contentType = "application/json") =>
+        new(status) { Content = new StringContent(json, Encoding.UTF8, contentType), RequestMessage = request };
+
     /// <summary>
     /// The whole of Core (services and ViewModels, <see cref="CoreServices.AddWarehouseCore"/>) on this stub,
     /// with the test doubles below standing in for the platform.
     /// </summary>
-    public App BuildApp()
+    /// <param name="store">The local store, e.g. a <see cref="SqliteLocalStore"/> shared with an earlier "run" of the app; in memory if not given.</param>
+    public App BuildApp(ILocalStore? store = null)
     {
         var app = new App(this);
         var services = new ServiceCollection();
+        if (store is not null)
+        {
+            services.AddSingleton(store);
+        }
+
         services.AddSingleton<ITokenStore>(Tokens);
         services.AddSingleton<IAppSettings>(app.Settings);
         services.AddSingleton<IPlatformInfo>(app.Platform);
         services.AddSingleton<INavigator>(app.Navigator);
         services.AddSingleton<IDialogs>(app.Dialogs);
-        services.AddSingleton<ISessionExpiry>(app.Expiry);
+        services.AddSingleton<IScreenAwake>(app.Screen);
+        services.AddSingleton<IBarcodeSource>(app.Scanner);
+        services.AddSingleton<IFeedback>(app.Feedback);
         services.AddWarehouseCore(o => o.RetryDelay = TimeSpan.Zero);
         services.AddHttpClient(SukiApi.ClientName).ConfigurePrimaryHttpMessageHandler(() => this);
         app.Services = services.BuildServiceProvider();
@@ -112,7 +178,11 @@ public sealed class StubSuki : HttpMessageHandler
 
         public ScriptedDialogs Dialogs { get; } = new();
 
-        public RecordingSessionExpiry Expiry { get; } = new();
+        public RecordingScreenAwake Screen { get; } = new();
+
+        public ScriptedScanner Scanner { get; } = new();
+
+        public RecordingFeedback Feedback { get; } = new();
 
         public IServiceProvider Services { get; set; } = null!;
 

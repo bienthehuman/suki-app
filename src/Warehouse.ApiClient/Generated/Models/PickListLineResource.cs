@@ -32,6 +32,8 @@ namespace Warehouse.ApiClient.Models
 #else
         public string Name { get; set; }
 #endif
+        /// <summary>How the last pick was scanned: camera, wedge or manual (S4). Null until picked.</summary>
+        public global::Warehouse.ApiClient.Models.PickListLineResource_pick_source? PickSource { get; set; }
         /// <summary>The product_id property</summary>
         public int? ProductId { get; set; }
         /// <summary>The qty_picked property</summary>
@@ -82,6 +84,7 @@ namespace Warehouse.ApiClient.Models
                 { "barcode", n => { Barcode = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetIntValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
+                { "pick_source", n => { PickSource = n.GetEnumValue<global::Warehouse.ApiClient.Models.PickListLineResource_pick_source>(); } },
                 { "product_id", n => { ProductId = n.GetIntValue(); } },
                 { "qty_picked", n => { QtyPicked = n.GetIntValue(); } },
                 { "qty_to_pick", n => { QtyToPick = n.GetIntValue(); } },
@@ -99,6 +102,7 @@ namespace Warehouse.ApiClient.Models
             writer.WriteStringValue("barcode", Barcode);
             writer.WriteIntValue("id", Id);
             writer.WriteStringValue("name", Name);
+            writer.WriteEnumValue<global::Warehouse.ApiClient.Models.PickListLineResource_pick_source>("pick_source", PickSource);
             writer.WriteIntValue("product_id", ProductId);
             writer.WriteIntValue("qty_picked", QtyPicked);
             writer.WriteIntValue("qty_to_pick", QtyToPick);

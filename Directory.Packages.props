@@ -5,10 +5,14 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     <!-- Core -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- Camera scanning (slice 1.3): ML Kit on Android. Chosen over ZXing.Net.Maui; see the 1.3 PR. -->
+    <PackageVersion Include="BarcodeScanning.Native.Maui" Version="3.1.0" />
     <!-- API client and HTTP -->
     <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.0.0" />
+    <!-- Local storage (decision W12): pending actions from 2A.1, the product cache and scan log from 2B.3 -->
+    <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />
     <!-- Tests -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />

@@ -46,16 +46,16 @@ WarehouseApp.slnx
 | Interface in Core | Android / Windows adapter in App | Test double |
 |---|---|---|
 | `ITokenStore` | `SecureStorage` (Keystore / DPAPI) | In-memory |
-| `IBarcodeSource` | Camera page, keyboard-wedge `Entry`, manual entry | Channel the test writes to |
+| `IBarcodeSource` | The camera scanner page (`CameraBarcodeSource`), asking for the permission first. Windows has none (`NoBarcodeSource`, decision W13). The wedge (`KeyboardWedge`, fed every key by `MainActivity` on Android and `WedgeKeys` on Windows) and typed codes feed the ViewModels' `Receive` directly | Answers from a queue |
 | `INavigator` | Shell routes (`ShellNavigator`) | Records the routes |
 | `IDialogs` | The confirm sheet (a platform alert for now) | Answers as told, records the question |
-| `ISessionExpiry` | Back to `//login` on a 401 (`ShellNavigator`) | Counts the calls |
+| `ISessionExpiry` | None: Core's `SessionResume` keeps the screen (`Workplace`) and goes to `//login` through `INavigator`, which skips it if login is already showing | The real one, on the recording navigator |
 | `IPlatformInfo` | Device model (computer name on Windows), app version, the Debug default server | Fixed values |
-| `IFeedback` | Vibration, beep, toast | Records the calls |
+| `IFeedback` | Beep (Android's tone generator) and vibration (`DeviceFeedback`). The flash is the page's, from the ViewModel's `Flashed` event | Records the calls |
 | `IAppSettings` | `Preferences` (server address, last email, install ID) | In-memory |
 | `IClock` | System clock | Fixed |
-| `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` | SQLite in memory |
-| `IScreenAwake` | `DeviceDisplay.KeepScreenOn` | No-op |
+| `ILocalStore` | SQLite file in `FileSystem.AppDataDirectory` (2A.1); until then Core's `InMemoryLocalStore` | `InMemoryLocalStore` |
+| `IScreenAwake` | `DeviceDisplay.KeepScreenOn` (`DisplayScreenAwake`). Core's `KeepAwake` counts the screens holding it | Records the changes |
 
 A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.Maui.*` assembly.
 
@@ -72,7 +72,7 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 | API client | Generated with **Kiota** (decision W1) from Suki's `api/openapi.json`, pinned in `api-contract.json` | Confirmed in 0.3: per-request headers for the `Idempotency-Key`, and OpenAPI 3.1. Only the warehouse endpoints are generated. Its per-operation error types are bypassed: `ProblemDetailsHandler` maps every problem once |
 | Token storage | `SecureStorage` | Never `Preferences` |
 | Local storage | **sqlite-net-pcl** (decision W12) | Product cache, scan history, pending actions. A cache, not offline mode (ADR 0006) |
-| Camera scanning | Chosen in slice 1.3 from ZXing.Net.Maui and BarcodeScanning.Native.Maui | Behind `IBarcodeSource`. Android is required; Windows stations use a wedge scanner |
+| Camera scanning | **BarcodeScanning.Native.Maui** (decision W13): Google ML Kit on Android, chosen over ZXing.Net.Maui in slice 1.3 | Behind `IBarcodeSource`, so the other can replace it. Android only; Windows stations use a wedge scanner. It adds 9.9 MB to the release APK (ZXing: 1.9 MB), half of it the x86_64 copy of the decoder |
 | Tests | xUnit + NSubstitute | Core only. No emulator needed |
 | Crash reporting | Sentry, from slice 2C (decision W14) | Off in Debug. Sends the error ID Suki returns |
 | CI | GitHub Actions | Ubuntu for Core tests and Android; a Windows runner for the Windows build |
@@ -88,8 +88,8 @@ A test fails the build if `Warehouse.Core` gains a reference to any `Microsoft.M
 1. Login calls `POST /api/v1/auth/tokens` with `email`, `password` and `device_name`. The device name is the model (the computer name on Windows) plus the first 8 characters of a per-install ID, made on first launch and kept in `Preferences` (decision W10), e.g. `Pixel 8 (3f9a0c1e)`. Suki keeps one token per device name, so signing in again on a device replaces its token. Only `warehouse` users can mint tokens (Suki D10).
 2. The token goes to `SecureStorage`.
 3. `AuthHandler : DelegatingHandler` adds `Authorization: Bearer …` to every request.
-4. On 401 it clears the token and tells `ISessionExpiry`, which goes to the login page. From slice 1.4 it **keeps the current route and its parameters**, and after login the user returns to the same pick list and line.
-5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user).
+4. On 401 it clears the token and tells `ISessionExpiry`: Core's `SessionResume` **keeps the screen the worker was on** and goes to the login page. Signing in again as the same person rebuilds it, one push at a time (`//lists`, `pick?id=`, `line?id=&line=`), so each screen fetches its list afresh. Anyone else signing in starts at the lists. An action whose answer was a 401 keeps its key (the Auth class), so confirming it again after login can't count twice.
+5. Logout asks first (the confirm sheet), calls `DELETE /api/v1/auth/tokens/current`, then wipes the token, the scan history and the pending actions. Another account signing in on the device wipes the pending actions and the scan history too. Without a connection it still wipes them: the token dies on Suki within the shift anyway. The product cache stays (it isn't per user), and is fetched again after the next sign-in.
 
 On launch, a device still holding a token goes straight to `//lists`; otherwise it opens on login.
 6. Device tokens expire **12 hours after they're issued**, one shift (decision W3, Suki change S1). Today Suki expires them after 30 days without use, so expiry would never happen in a demo.
@@ -102,15 +102,15 @@ SQLite holds three things, and none of them makes a pick count:
 
 | Table | Holds | Lifetime |
 |---|---|---|
-| `products` | SKU, barcode, name, unit for the user's warehouse | Refreshed on login, and on a cache miss through `GET /products/by-barcode/{code}` |
-| `scan_log` | Each scan: time, code, source (`camera`, `wedge`, `manual`), pick line, result | The current shift; wiped on logout |
-| `pending_actions` | The action, its request body and its `Idempotency-Key` | Until a definite answer ([RELIABILITY.md](RELIABILITY.md)) |
+| `products` | Barcode (trimmed, in capitals, as Suki compares them), SKU, name, unit and, from 2B.4, Suki's product id for a cycle count (a row cached before then has none, and the count asks `by-barcode` for it). Held in memory too (`ProductCache`), so a wrong item is named with no request | Fetched whole (`GET /products`, 100 a page, at most 100 pages) in the background when My pick lists first opens after a launch or a sign-in, replacing the cache only if every page came; a code it lacks is asked of `GET /products/by-barcode/{code}` and added (decision W31) |
+| `scan_log` | Each scan on the picking screens: time, code, source (`camera`, `wedge`, `manual`), outcome (`Matched`, `WrongItem`, `NotOnList`, `AlreadyPicked`) and a line in the worker's words naming the line and order. Also a note for each unconfirmed action dropped after 12 hours (`Dropped`, decision W23). Shown on Scan history (`ScanHistory`) | The current shift; wiped on sign-out and when another account signs in. Never sent to Suki |
+| `pending_actions` | `scope` (the action, e.g. `pick:42:7`), `key` (its `Idempotency-Key`), `body`, `label` (the action in the worker's words) and `created_at`. From 2A.1 | Until a definite answer, sign-out, or 12 hours ([RELIABILITY.md](RELIABILITY.md#one-key-per-user-action)) |
 
-The pending action survives the app being killed. On the next launch the app offers to retry it with the **same key**; it never sends it without asking, because the user may already have moved on.
+The pending action survives the app being killed. On the next launch My pick lists offers to retry it with the **same key**; it never sends it without asking, because the user may already have moved on. `SqliteLocalStore` (Core, sqlite-net) is registered by the app with its file in `FileSystem.AppDataDirectory`; without it, Core keeps pending actions in memory.
 
 ## Screen state
 
-The current route (pick list id, line id) is saved on every navigation. When the app comes back from the background, or after a 401 and login, it restores that route and **refetches** the pick list. It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)).
+The current place (pick list id, line id) is saved by each screen as it appears, in Core's `Workplace`. After a 401 and login the app restores it and **refetches** the pick list (slice 1.4, test 5). It never shows a cached list as current (see [FLOWS.md › Stale data](FLOWS.md#stale-data)). The place is kept in memory. After the app is killed it isn't reopened as such: an unconfirmed action is offered on the lists, and Retry opens its pick list (2A.1). Back from the background, the screen on view fetches again (2A.2, [RELIABILITY.md › Stale data](RELIABILITY.md#stale-data)); restoring the place after Android ends the process while it is in the background comes in 2C.
 
 ## Builds and releases
 

@@ -84,6 +84,91 @@ public sealed class PipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task Retries_an_answer_cut_off_mid_body_with_the_same_key_as_a_dropped_connection()
+    {
+        // Suki's test-only drop (S3): the pick is committed, the headers arrive, the body never ends.
+        _suki.Answer(() => CutOff(PickedList)).Answer(() => CutOff(PickedList)).Answer(HttpStatusCode.OK, PickedList);
+        var (client, _) = _suki.Build();
+
+        var picked = await Pick(client, "6f1c1f43-2d8b-4c3c-9d0e-6b2d1c6f7a10");
+
+        Assert.Equal(3, _suki.Sent.Count);
+        Assert.Single(_suki.Sent.Select(s => s.IdempotencyKey).Distinct());
+        Assert.Equal("SO-2026-000123", picked?.Data?.OrderNumber);
+    }
+
+    [Fact]
+    public async Task An_answer_cut_off_every_time_is_transient_so_the_user_can_retry()
+    {
+        _suki.Answer(() => CutOff(PickedList));
+        var (client, _) = _suki.Build();
+
+        var e = await Assert.ThrowsAsync<ApiProblemException>(() => Pick(client, "6f1c1f43-2d8b-4c3c-9d0e-6b2d1c6f7a10"));
+
+        Assert.Equal(3, _suki.Sent.Count);
+        Assert.Equal(ErrorClass.Transient, e.Class);
+    }
+
+    [Fact]
+    public async Task Waits_out_a_short_retry_after_but_gives_up_at_once_on_a_long_one()
+    {
+        _suki.Answer(() => Busy(seconds: 1)).Answer(HttpStatusCode.OK, PickedList);
+        var (client, _) = _suki.Build();
+        await Pick(client, "6f1c1f43-2d8b-4c3c-9d0e-6b2d1c6f7a10");
+        Assert.Equal(2, _suki.Sent.Count);
+
+        using var slow = new StubSuki();
+        slow.Answer(() => Busy(seconds: 60));
+        var (slowClient, _) = slow.Build();
+        var e = await Assert.ThrowsAsync<ApiProblemException>(() => Pick(slowClient, "0b8e3c55-61f4-4d0a-8a43-2e1f6c9d7b21"));
+
+        // Waiting a minute would outlast the 30-second budget and lose Suki's answer: show Retry now.
+        Assert.Single(slow.Sent);
+        Assert.Equal(ErrorClass.Transient, e.Class);
+        Assert.Equal(429, e.Status);
+    }
+
+    private static HttpResponseMessage Busy(int seconds)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+        {
+            Content = new StringContent(
+                """{"type":"https://suki.test/problems/too-many-requests","title":"T","status":429,"detail":"Too many requests.","errors":{}}""",
+                System.Text.Encoding.UTF8,
+                "application/problem+json"),
+        };
+        response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(seconds));
+        return response;
+    }
+
+    /// <summary>A 200 whose body stops part-way, as when the connection drops after Suki committed.</summary>
+    private static HttpResponseMessage CutOff(string json) => new(HttpStatusCode.OK) { Content = new CutOffContent(json) };
+
+    private sealed class CutOffContent : HttpContent
+    {
+        private readonly byte[] _bytes;
+
+        public CutOffContent(string json)
+        {
+            _bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            Headers.ContentLength = _bytes.Length;
+        }
+
+        protected override async Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context)
+        {
+            await stream.WriteAsync(_bytes.AsMemory(0, _bytes.Length / 2));
+            throw new HttpIOException(HttpRequestError.ResponseEnded, "The response ended prematurely.");
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = _bytes.Length;
+            return true;
+        }
+    }
+
+    [Fact]
     public async Task Retries_a_key_still_in_use_but_not_any_other_conflict()
     {
         _suki.Problem(409, "idempotency-key-in-use", "Still running.").Problem(409, "invalid-transition", "The order is cancelled.");

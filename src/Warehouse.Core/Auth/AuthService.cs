@@ -1,16 +1,23 @@
 using Warehouse.ApiClient;
 using Warehouse.ApiClient.Models;
+using Warehouse.Core.Actions;
 using Warehouse.Core.Api;
 using Warehouse.Core.Platform;
+using Warehouse.Core.Products;
+using Warehouse.Core.Scanning;
 using Warehouse.Core.Settings;
 
 namespace Warehouse.Core.Auth;
 
 /// <summary>
 /// Takes a client factory, not a client: the client fixes its base address when it's made, and the
-/// server address can change on the login screen.
+/// server address can change on the login screen. Unconfirmed actions and the scan history belong to whoever
+/// made them, so signing out, or another account signing in, forgets them; the product cache isn't anyone's,
+/// so it stays, and is fetched again after each sign-in (ARCHITECTURE.md › Authentication).
 /// </summary>
-public sealed class AuthService(Func<SukiClient> client, ITokenStore tokens, IAppSettings settings, IPlatformInfo platform) : IAuthService
+public sealed class AuthService(
+    Func<SukiClient> client, ITokenStore tokens, IAppSettings settings, IPlatformInfo platform, IdempotentAction actions, ScanHistory history, ProductCache products)
+    : IAuthService
 {
     public async Task LoginAsync(string email, string password, CancellationToken cancellationToken = default)
     {
@@ -28,6 +35,15 @@ public sealed class AuthService(Func<SukiClient> client, ITokenStore tokens, IAp
         }
 
         await tokens.SetAsync(issued.Token, cancellationToken).ConfigureAwait(false);
+        products.MarkStale();
+
+        // Another account's unanswered pick isn't this one's to send (Suki scopes keys per user anyway),
+        // and its scans aren't this one's shift.
+        if (!string.Equals(settings.LastEmail, email.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            await actions.ForgetAllAsync().ConfigureAwait(false);
+            await history.ClearAsync().ConfigureAwait(false);
+        }
     }
 
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
@@ -46,6 +62,8 @@ public sealed class AuthService(Func<SukiClient> client, ITokenStore tokens, IAp
         finally
         {
             await tokens.ClearAsync(CancellationToken.None).ConfigureAwait(false);
+            await actions.ForgetAllAsync().ConfigureAwait(false);
+            await history.ClearAsync().ConfigureAwait(false);
         }
     }
 
