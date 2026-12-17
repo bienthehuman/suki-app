@@ -31,6 +31,15 @@ public static class MauiProgram
                 fonts.AddFont("AtkinsonHyperlegibleNext-Bold.ttf", "AtkinsonBold");
             });
 
+#if !DEBUG
+        // Crash reports, in a release build given a DSN only (W14).
+        if (SentryCrashReports.Dsn is not null)
+        {
+            builder.UseSentry(SentryCrashReports.Configure);
+            builder.Services.AddSingleton<Warehouse.Core.Api.ICrashReports, SentryCrashReports>();
+        }
+#endif
+
 #if WINDOWS
         // A station's USB scanner types into the window (FLOWS.md › Scanning sources). Android's keys come
         // through MainActivity.DispatchKeyEvent.

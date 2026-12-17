@@ -1,3 +1,4 @@
+using Warehouse.Core.Api;
 using Warehouse.Core.Auth;
 using Warehouse.Core.Navigation;
 using Warehouse.Core.Platform;
@@ -131,4 +132,11 @@ public sealed class RecordingThemeSwitch : IThemeSwitch
     public List<ThemeChoice> Applied { get; } = [];
 
     public void Apply(ThemeChoice theme) => Applied.Add(theme);
+}
+
+public sealed class RecordingCrashReports : ICrashReports
+{
+    public List<(ApiProblemException Bug, string Method, string Path)> Bugs { get; } = [];
+
+    public void Bug(ApiProblemException bug, string method, string path) => Bugs.Add((bug, method, path));
 }

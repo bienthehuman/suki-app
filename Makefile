@@ -36,7 +36,9 @@ client-check: ## what CI runs: regenerate and fail on any difference
 # (with ANDROID_KEY_ALIAS, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD); else the debug key.
 VERSION ?= 0.0.0
 BUILD_NUMBER ?= 1
-RELEASE_PROPS = -c Release -p:ApplicationDisplayVersion=$(VERSION) -p:ApplicationVersion=$(BUILD_NUMBER)
+# Crash reports only when SENTRY_DSN is set (W14): the tagged release sets it, PR builds don't.
+RELEASE_PROPS = -c Release -p:ApplicationDisplayVersion=$(VERSION) -p:ApplicationVersion=$(BUILD_NUMBER) \
+	$(if $(SENTRY_DSN),-p:SentryDsn=$(SENTRY_DSN))
 SIGNING = $(if $(ANDROID_KEYSTORE),-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$(ANDROID_KEYSTORE) \
 	-p:AndroidSigningKeyAlias=$(ANDROID_KEY_ALIAS) -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD \
 	-p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD)
