@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.24.0",
+        "version": "0.25.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -8133,6 +8133,14 @@
                                 "errors": {
                                     "type": "object",
                                     "description": "Details specific to this problem type. Empty when there are none."
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8180,6 +8188,14 @@
                                 "errors": {
                                     "type": "object",
                                     "description": "Details specific to this problem type. Empty when there are none."
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8233,6 +8249,14 @@
                                             "type": "string"
                                         }
                                     }
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8280,6 +8304,14 @@
                                 "errors": {
                                     "type": "object",
                                     "description": "Details specific to this problem type. Empty when there are none."
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8327,6 +8359,14 @@
                                 "errors": {
                                     "type": "object",
                                     "description": "Details specific to this problem type. Empty when there are none."
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8374,6 +8414,14 @@
                                 "errors": {
                                     "type": "object",
                                     "description": "Details specific to this problem type. Empty when there are none."
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8421,6 +8469,14 @@
                                 "errors": {
                                     "type": "object",
                                     "description": "Details specific to this problem type. Empty when there are none."
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
@@ -8468,6 +8524,14 @@
                                 "errors": {
                                     "type": "object",
                                     "description": "Details specific to this problem type. Empty when there are none."
+                                },
+                                "instance": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.",
+                                    "examples": [
+                                        "urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20"
+                                    ]
                                 }
                             },
                             "required": [
