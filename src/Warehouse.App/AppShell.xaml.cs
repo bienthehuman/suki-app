@@ -17,6 +17,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.PickLineRoute, typeof(Views.PickLinePage));
         Routing.RegisterRoute(Routes.ScanHistory, typeof(Views.ScanHistoryPage)); // //lists/history
         Routing.RegisterRoute(Routes.CycleCount, typeof(Views.CycleCountPage)); // //lists/count
+        Routing.RegisterRoute(Routes.Settings, typeof(Views.SettingsPage)); // //lists/settings
 #if DEBUG
         Routing.RegisterRoute(Routes.StyleGuide, typeof(Views.StyleGuidePage));
 #endif

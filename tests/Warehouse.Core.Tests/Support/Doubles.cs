@@ -13,6 +13,12 @@ public sealed class InMemoryAppSettings : IAppSettings
     public string? LastEmail { get; set; }
 
     public string InstallId { get; set; } = "3f9a0c1e5b7d4e2a";
+
+    public ThemeChoice Theme { get; set; }
+
+    public bool Sound { get; set; } = true;
+
+    public bool Vibration { get; set; } = true;
 }
 
 public sealed class FakePlatform : IPlatformInfo
@@ -82,4 +88,45 @@ public sealed class RecordingFeedback : IFeedback
     public void Match() => Calls.Add("match");
 
     public void Wrong() => Calls.Add("wrong");
+}
+
+/// <summary>A phone that beeps and vibrates, or doesn't; records what it was asked to do.</summary>
+public sealed class RecordingFeedbackDevice : IFeedbackDevice
+{
+    private readonly Lock _gate = new();
+    private readonly List<string> _calls = [];
+
+    public bool CanBeep { get; set; } = true;
+
+    public bool CanVibrate { get; set; } = true;
+
+    public IReadOnlyList<string> Calls
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _calls];
+            }
+        }
+    }
+
+    public void Beep(bool wrong) => Add(wrong ? "low beep" : "beep");
+
+    public void Vibrate(TimeSpan length) => Add($"pulse {length.TotalMilliseconds:0}");
+
+    private void Add(string call)
+    {
+        lock (_gate)
+        {
+            _calls.Add(call);
+        }
+    }
+}
+
+public sealed class RecordingThemeSwitch : IThemeSwitch
+{
+    public List<ThemeChoice> Applied { get; } = [];
+
+    public void Apply(ThemeChoice theme) => Applied.Add(theme);
 }

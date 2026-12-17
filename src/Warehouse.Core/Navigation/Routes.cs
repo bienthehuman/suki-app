@@ -22,6 +22,9 @@ public static class Routes
     /// <summary>Cycle count, pushed on top of the lists: <c>//lists/count</c>.</summary>
     public const string CycleCount = "count";
 
+    /// <summary>Settings, pushed on top of the lists: <c>//lists/settings</c>.</summary>
+    public const string Settings = "settings";
+
     /// <summary>One screen back.</summary>
     public const string Back = "..";
 

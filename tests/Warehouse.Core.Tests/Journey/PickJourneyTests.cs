@@ -4,6 +4,7 @@ using Warehouse.Core.Scanning;
 using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
 using Warehouse.Core.ViewModels.Picking;
+using Warehouse.Core.ViewModels.Settings;
 
 namespace Warehouse.Core.Tests.Journey;
 
@@ -130,7 +131,7 @@ public sealed class PickJourneyTests
 
         await CancelMidPickAsync(suki, lists, web, listId, list.List!.OrderId, lineIds[0]);
 
-        await lists.SignOutCommand.ExecuteAsync(null);
+        await suki.Get<SettingsViewModel>().SignOutCommand.ExecuteAsync(null);
     }
 
     /// <summary>

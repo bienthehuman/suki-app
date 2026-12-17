@@ -3,31 +3,34 @@ using Warehouse.Core.Scanning;
 namespace Warehouse.App.Adapters;
 
 /// <summary>
-/// Scan feedback a worker can't miss (DESIGN_SYSTEM.md › Scan feedback): a beep and a vibration with every
-/// flash. Android's tone generator gives the beeps. Windows stations stay silent: their USB scanner beeps on
-/// each read, and the flash says match or wrong item (decision W29). A device without a vibrator just beeps.
+/// The beep and the vibration for scan feedback; the patterns and the Settings switches are Core's
+/// <see cref="ScanFeedback"/>. Android's tone generator gives the beeps. Windows stations stay silent: their
+/// USB scanner beeps on each read, and the flash says match or wrong item (decision W29).
 /// </summary>
-public sealed class DeviceFeedback(IVibration vibration) : IFeedback
+public sealed class DeviceFeedback(IVibration vibration) : IFeedbackDevice
 {
-    public void Match()
+#if ANDROID
+    public bool CanBeep => true;
+#else
+    public bool CanBeep => false;
+#endif
+
+    public bool CanVibrate
     {
-        Beep(wrong: false);
-        Vibrate(TimeSpan.FromMilliseconds(80));
+        get
+        {
+            try
+            {
+                return vibration.IsSupported;
+            }
+            catch (FeatureNotSupportedException)
+            {
+                return false;
+            }
+        }
     }
 
-    /// <summary>Two low beeps and two long pulses, together.</summary>
-    public void Wrong() => _ = TwiceAsync();
-
-    private async Task TwiceAsync()
-    {
-        Beep(wrong: true);
-        Vibrate(TimeSpan.FromMilliseconds(400));
-        await Task.Delay(550);
-        Beep(wrong: true);
-        Vibrate(TimeSpan.FromMilliseconds(400));
-    }
-
-    private void Vibrate(TimeSpan length)
+    public void Vibrate(TimeSpan length)
     {
         try
         {
@@ -54,9 +57,9 @@ public sealed class DeviceFeedback(IVibration vibration) : IFeedback
         }
     });
 
-    private static void Beep(bool wrong)
+    /// <summary>One short high beep for a match; the low negative-acknowledge tone for a wrong item.</summary>
+    public void Beep(bool wrong)
     {
-        // One short high beep for a match; the low negative-acknowledge tone, played twice, for a wrong item.
         if (wrong)
         {
             _tones.Value?.StartTone(Android.Media.Tone.PropNack, 250);
@@ -67,7 +70,7 @@ public sealed class DeviceFeedback(IVibration vibration) : IFeedback
         }
     }
 #else
-    private static void Beep(bool wrong)
+    public void Beep(bool wrong)
     {
     }
 #endif

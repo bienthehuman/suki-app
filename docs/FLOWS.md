@@ -7,14 +7,14 @@
 | Screen | Stage | Route | What it does |
 |---|---|---|---|
 | Login | PoC | `//login` | Email, password (with show/hide), server address. Remembers the email and address |
-| My pick lists | PoC | `//lists` | Two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none&status=open`, so voided lists stay out), with a claim button on each row (decision W4). 25 a page, the next loaded near the end. **Sign out** in the toolbar. An action Suki never answered is offered here with **Retry** and **Discard** (2A.1) |
+| My pick lists | PoC | `//lists` | Two tabs: **Mine** (`assigned=me&status=open`) and **Unassigned** (`assigned=none&status=open`, so voided lists stay out), with a claim button on each row (decision W4). 25 a page, the next loaded near the end. **Cycle count**, **Scan history** and **Settings** (with Sign out, 2C.1) in the toolbar. An action Suki never answered is offered here with **Retry** and **Discard** (2A.1) |
 | Pick list | PoC | `//lists/pick?id=` | Lines with SKU, name, `picked / to pick`; a picked line turns `AccentSoft`. Opened by tapping a list in Mine (Unassigned lists are claimed first). Pack when every line is done (1.4). From 900 wide (a Windows station) two panes: the lines, 360 wide, and the open line beside them, in place of the pick line screen; a scan opens the matched line there, and **Next line** moves within the pane (2B.1) |
 | Pick line | PoC | `//lists/pick/line?id=&line=` | The line to pick: big SKU and quantity left, barcode (typed in 1.2, scanned from 1.3), stepper, Confirm pick, Unpick. A done line offers **Next line** (the next one still to pick, replacing this screen so Back returns to the list) or **Back to the list** |
 | Scanner | PoC | modal | Full-screen camera; returns the first code it reads |
 | Pack confirmation | PoC | sheet | "Pack order SO-2026-000123? 4 lines, 38 units." |
 | Cycle count | v1 (2B.4) | `//lists/count` | Scan or type each product, set the counted quantity, submit the count. Opened from **Cycle count** in My pick lists' toolbar (decision W35) |
 | Scan history | v1 (2B.3) | `//lists/history` | This shift's scans on the device, newest first: the time, what came of the scan ("Wrong item for SKU-2 on SO-5: RICE-205, Rice 25 kg"), the code and how it was scanned, with a word for match or check. A count above: "12 scans this shift, 2 wrong items." Opened from **Scan history** in My pick lists' toolbar (decision W32) |
-| Settings | v1 | `//settings` | Server address, theme, sound, vibration, sign out, version (2C) |
+| Settings | v1 (2C.1) | `//lists/settings` | Theme (same as the device, light or dark), applied as it's picked. Scan feedback: **Sound** and **Vibration** switches, each shown only where the device does it, and **Try it**; a station with neither says the scanner beeps and the screen flashes. A link to Scan history. The account: the email signed in and the server, read only, with **Sign out** (it asks first). The version. Opened from **Settings** in My pick lists' toolbar, which replaced Sign out there (decisions W39–W42) |
 | Style guide | 0.5, Debug only | `styleguide` | Tokens, type, components, UX states, with a light/dark switch. Opened from a Debug-only link on the login screen |
 
 ## Picking, step by step

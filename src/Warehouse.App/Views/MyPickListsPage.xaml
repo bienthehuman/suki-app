@@ -11,7 +11,7 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Cycle count" Command="{Binding ShowCycleCountCommand}" SemanticProperties.Description="Start a cycle count" />
         <ToolbarItem Text="Scan history" Command="{Binding ShowScanHistoryCommand}" SemanticProperties.Description="Scan history for this shift" />
-        <ToolbarItem Text="Sign out" Command="{Binding SignOutCommand}" SemanticProperties.Description="Sign out" />
+        <ToolbarItem Text="Settings" Command="{Binding ShowSettingsCommand}" SemanticProperties.Description="Settings, and Sign out" />
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,*" Padding="{StaticResource PageGutter}" RowSpacing="{StaticResource Gap}">

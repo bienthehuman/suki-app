@@ -61,7 +61,7 @@ Small PRs in the Suki repo, each with its own tests, API changelog entry and doc
 |---|---|
 | 2A Reliability | **2A.1 ✓** Pending actions in SQLite, the retry banner, retry after the app is killed, the resilience pipeline tuned; **test 6** in the journey, using S3. **2A.2 ✓** Stale data: refetch rules, the Gone class, cancel mid-pick; **test 7** in the journey |
 | 2B Warehouse extras | **2B.1 ✓** Windows two-pane layout for packing stations. **2B.2 ✓** Keyboard-wedge scanning and the scan source sent to Suki (S4); **test 8**. **2B.3 ✓** Product cache and scan history. **2B.4 ✓** Cycle counts; **test 9** in the journey |
-| 2C Polish | Theme switch, accessibility labels and a TalkBack and Accessibility Insights pass, 200% text, background restore, Sentry with Suki's request ID (S2), sound and vibration settings |
+| 2C Polish | **2C.1 ✓** Settings: theme switch, sound and vibration switches, Sign out moved there. **2C.2** Accessibility labels, a TalkBack and Accessibility Insights pass, 200% text. **2C.3** Background restore: reopen the place after the process was ended. **2C.4** Sentry with Suki's request ID (S2) |
 | 2D Ship it | **Test 10** as the scheduled drift job, README with the two-clients diagram and run guide, screenshots on Android and Windows, the demo video (recorded by hand), checklists ticked, tag `v1.0.0` |
 
 ## Acceptance tests
@@ -123,6 +123,10 @@ Calls made in these docs. All accepted as written on 2026-12-08.
 | W36 | One count at a time (scope `count`): a new count replaces an unconfirmed one | RELIABILITY | Counts are absolute: an older count sent after a newer one would set the stock back. The unconfirmed one is still offered on My pick lists until then |
 | W37 | A blind count: the screen never shows Suki's on-hand quantity | FLOWS | Showing it invites counting to the number. Suki says the difference after Submit |
 | W38 | Scanning a product already in the count adds 1; the number is set by hand for a box | FLOWS | Matches counting item by item with a scanner; a box is typed once instead of scanned 24 times |
+| W39 | Settings opens from My pick lists' toolbar and takes over its Sign out | FLOWS | Sign out is rare and shouldn't sit one tap away on the screen used all shift; Settings is where people look for it. The toolbar stays at three items |
+| W40 | The server address is read only in Settings: to change it, sign out | ARCHITECTURE | A token belongs to one server; changing it while signed in would leave a token another server can't read. The login screen already checks the address |
+| W41 | Each feedback switch is shown only where the device does it (no Sound on Windows, no Vibration without a vibrator) | FLOWS, DESIGN_SYSTEM | A switch that does nothing is a broken control. A station with neither says why there's nothing to set |
+| W42 | Scan feedback's patterns moved to Core (`ScanFeedback`); the app adapter only beeps and vibrates | ARCHITECTURE | The switches are tested in Core, and the patterns are the same on every platform |
 
 ## Phase 0 baseline checklist
 

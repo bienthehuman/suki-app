@@ -136,6 +136,10 @@ public sealed partial class MyPickListsViewModel : ObservableObject
     [RelayCommand]
     private Task ShowCycleCountAsync() => _navigator.GoToAsync(Routes.CycleCount);
 
+    /// <summary>Settings, from the toolbar: theme, sound, vibration and Sign out (2C.1).</summary>
+    [RelayCommand]
+    private Task ShowSettingsAsync() => _navigator.GoToAsync(Routes.Settings);
+
     /// <summary>The shift's scans, from the toolbar.</summary>
     [RelayCommand]
     private Task ShowScanHistoryAsync() => _navigator.GoToAsync(Routes.ScanHistory);
@@ -252,21 +256,6 @@ public sealed partial class MyPickListsViewModel : ObservableObject
 
     [RelayCommand]
     private Task RetryClaimAsync() => PendingClaim is { } row ? ClaimAsync(row) : Task.CompletedTask;
-
-    [RelayCommand]
-    private async Task SignOutAsync(CancellationToken cancellationToken)
-    {
-        var who = User?.Email ?? "this account";
-        if (!await _dialogs.ConfirmAsync("Sign out?", $"Sign {who} out of this device. You'll need the password to sign in again.", "Sign out", "Stay signed in"))
-        {
-            return;
-        }
-
-        await _auth.LogoutAsync(cancellationToken);
-        _workplace.Clear();
-        User = null;
-        await _navigator.GoToAsync(Routes.Login);
-    }
 
     private async Task SelectAsync(PickListTabViewModel tab, CancellationToken cancellationToken)
     {

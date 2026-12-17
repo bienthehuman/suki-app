@@ -32,6 +32,24 @@ public sealed class PreferencesAppSettings(IPreferences preferences) : IAppSetti
         }
     }
 
+    public ThemeChoice Theme
+    {
+        get => Enum.TryParse<ThemeChoice>(preferences.Get<string?>("theme", null), out var theme) ? theme : ThemeChoice.System;
+        set => preferences.Set("theme", value.ToString());
+    }
+
+    public bool Sound
+    {
+        get => preferences.Get("sound", true);
+        set => preferences.Set("sound", value);
+    }
+
+    public bool Vibration
+    {
+        get => preferences.Get("vibration", true);
+        set => preferences.Set("vibration", value);
+    }
+
     private void Set(string key, string? value)
     {
         if (value is null)

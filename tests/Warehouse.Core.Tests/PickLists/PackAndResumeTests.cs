@@ -4,6 +4,7 @@ using Warehouse.Core.Tests.Support;
 using Warehouse.Core.ViewModels.Auth;
 using Warehouse.Core.ViewModels.Lists;
 using Warehouse.Core.ViewModels.Picking;
+using Warehouse.Core.ViewModels.Settings;
 using static Warehouse.Core.Tests.Support.SukiJson;
 
 namespace Warehouse.Core.Tests.PickLists;
@@ -222,7 +223,7 @@ public sealed class PackAndResumeTests
         await list.AppearCommand.ExecuteAsync(null);
         app.Get<Workplace>().Hold("warehouse@suki.test");
 
-        await app.Get<MyPickListsViewModel>().SignOutCommand.ExecuteAsync(null);
+        await app.Get<SettingsViewModel>().SignOutCommand.ExecuteAsync(null);
         var login = app.Get<LoginViewModel>();
         login.Load();
         login.Password = "password";

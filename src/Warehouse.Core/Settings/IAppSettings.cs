@@ -14,4 +14,13 @@ public interface IAppSettings
 
     /// <summary>A random ID made on first launch and kept for the life of the install (decision W10).</summary>
     string InstallId { get; }
+
+    /// <summary>Settings › Theme. System until picked.</summary>
+    ThemeChoice Theme { get; set; }
+
+    /// <summary>Settings › Sound: the scan beeps. On until switched off.</summary>
+    bool Sound { get; set; }
+
+    /// <summary>Settings › Vibration: the scan pulses. On until switched off.</summary>
+    bool Vibration { get; set; }
 }
